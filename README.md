@@ -50,7 +50,7 @@ Apple не позволяет поставить обычное приложен
 ```
 npm install
 npm run dev            # запуск на компьютере
-npm test               # проверка движка плана на 1500 случайных анкетах
+npm test               # проверка движка плана на 1500 случайных анкетах и разбора фраз о тренировках
 npm run build
 npm run test:e2e       # сквозная проверка всех экранов (нужен Playwright)
 npm run android:apk    # android/app/build/outputs/apk/release/app-release.apk

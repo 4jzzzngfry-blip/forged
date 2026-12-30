@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Bell, ChevronRight, ClipboardList, Database, HeartHandshake, RefreshCcw, SlidersHorizontal, Target, Trash2, UserRound } from 'lucide-react';
 import { actions, useApp } from '../core/store.ts';
-import { dayNumber, endDate, fmt } from '../core/dates.ts';
+import { addDays, dayNumber, endDate, fmt } from '../core/dates.ts';
 import { QUESTIONS, answerText, BLOCKS } from '../data/questions.ts';
 import { Field, Full, Sheet, Toggle, ask, toast } from '../ui/kit.tsx';
 import { GoalList } from './Goals.tsx';
@@ -26,7 +26,7 @@ export function Profile() {
       <h1>Профиль</h1>
       <button className="card hero row tap" onClick={() => setV('info')}>
         <span className="num" style={{ width: 62, height: 62, borderRadius: 20, background: '#fff', color: '#1D49CF', display: 'grid', placeItems: 'center', fontSize: 26, flex: 'none' }}>{(String(a.name ?? '').trim()[0] ?? 'F').toUpperCase()}</span>
-        <span className="grow"><b className="break" style={{ fontSize: 19 }}>{a.name}</b><span className="sm" style={{ display: 'block', opacity: .85 }}>День {Math.min(365, dayNumber(s.meta.startDate, today))} из 365</span></span><ChevronRight size={20} />
+        <span className="grow"><b className="break" style={{ fontSize: 19 }}>{a.name}</b><span className="sm" style={{ display: 'block', opacity: .85 }}>{s.meta.startDate > today ? `Старт ${fmt(s.meta.startDate, true)}` : `День ${Math.min(365, dayNumber(s.meta.startDate, today))} из 365`}</span></span><ChevronRight size={20} />
       </button>
       {s.meta.promise && <button className="card promise stack tap" onClick={() => setV('promise')}><span className="lbl">Моё обещание</span><b className="break">{s.meta.promise}</b></button>}
       <div className="stack">
@@ -80,9 +80,9 @@ function SettingsView({ onClose }: { onClose: () => void }) {
     actions.settings({ notifications: v });
   };
   const start = async (d: string) => {
-    if (!d || d > today || d === s.meta.startDate) return;
+    if (!d || d > addDays(today, 365) || d === s.meta.startDate) return;
     if (dayNumber(d, today) > 365) { toast('С этой даты прошло больше года. Выбери более позднюю.'); return; }
-    if (await ask('Изменить дату начала?', `Программа начнётся ${fmt(d, true)} и закончится ${fmt(endDate(d), true)}. Сегодня станет днём ${dayNumber(d, today)}.`, 'Изменить')) actions.startDate(d);
+    if (await ask('Изменить дату начала?', `Программа начнётся ${fmt(d, true)} и закончится ${fmt(endDate(d), true)}. ${d > today ? 'До старта приложение покажет обратный отсчёт. Отметки, сделанные раньше этой даты, не войдут в статистику.' : `Сегодня станет днём ${dayNumber(d, today)}.`}`, 'Изменить')) actions.startDate(d);
   };
   return <Full title="Настройки" onClose={onClose}>
     <section className="card stack"><h2>Напоминания</h2>
@@ -94,7 +94,7 @@ function SettingsView({ onClose }: { onClose: () => void }) {
       <Toggle on={c.motion} set={motion => actions.settings({ motion })} label="Анимации" />
       <Toggle on={c.haptics} set={haptics => actions.settings({ haptics })} label="Вибрация при отметках" />
     </section>
-    <section className="card stack"><h2>Программа</h2><Field label="Дата начала"><input className="inp" type="date" max={today} value={s.meta.startDate} onChange={e => start(e.target.value)} /></Field><p className="mut sm">Завершение: {fmt(endDate(s.meta.startDate), true)}</p></section>
+    <section className="card stack"><h2>Программа</h2><Field label="Дата начала"><input className="inp" type="date" max={addDays(today, 365)} value={s.meta.startDate} onChange={e => start(e.target.value)} /></Field><p className="mut sm">Завершение: {fmt(endDate(s.meta.startDate), true)}</p></section>
     <button className="btn ghost" onClick={() => exportJson().then(ok => ok && toast('Копия создана'))}>Создать резервную копию</button>
   </Full>;
 }

@@ -13,7 +13,7 @@ type Tab = 'week' | 'month' | 'year';
 export function Progress() {
   const { state: s, today } = useApp();
   const [tab, setTab] = useState<Tab>('week'), [off, setOff] = useState(0), [more, setMore] = useState(20), [day, setDay] = useState<string | null>(null);
-  const lo = s.meta.startDate, hi = endDate(lo), last = today > hi ? hi : today;
+  const lo = s.meta.startDate, hi = endDate(lo), last = today > hi ? hi : today < lo ? lo : today;
   let from: string, to: string, title: string, data: Pt[];
   const month = shiftMonth(last.slice(0, 7), off);
   if (tab === 'week') { from = addDays(weekStart(last), off * 7); to = addDays(from, 6); title = `${fmt(from)} – ${fmt(to)}`; }
@@ -24,7 +24,7 @@ export function Progress() {
   else data = r.days.map((d, i) => ({ label: tab === 'week' ? WD[i] : String(parse(d.date).getDate()), full: fmt(d.date), v: d.pct, off: d.future, rest: d.rest }));
   const prev = tab === 'week' ? rangeStat(s, addDays(from, -7), addDays(from, -1), today) : tab === 'month' ? rangeStat(s, `${shiftMonth(month, -1)}-01`, `${shiftMonth(month, -1)}-${monthDays(shiftMonth(month, -1))}`, today) : null;
   const hasPrev = prev && prev.days.some(d => !d.future), delta = hasPrev ? r.pct - prev.pct : 0;
-  const all = rangeStat(s, lo, hi, today), streak = dayStreak(s, today), n = dayNumber(lo, today);
+  const all = rangeStat(s, lo, hi, today), streak = dayStreak(s, today), n = Math.max(1, dayNumber(lo, today));
   const canBack = tab !== 'year' && from > lo, canFwd = tab !== 'year' && off < 0;
   const habits = s.habits.filter(h => h.from <= today).map(h => ({ h, st: habitStreak(s, h, today) })).filter(x => x.st.total).sort((a, b) => b.st.done / b.st.total - a.st.done / a.st.total);
   const fullDays = all.days.filter(d => !d.future && !d.rest && d.pct === 100).length;

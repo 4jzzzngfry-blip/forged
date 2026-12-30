@@ -52,7 +52,7 @@ export function Schedule() {
 
       {tab === 'year' && <>
         <section className="card hero stack">
-          <div className="row between center">{[[Math.min(365, n - 1), 'прошло'], [Math.max(0, Math.min(365, 366 - n)), 'осталось'], [stageOf(Math.min(365, n)), 'этап']].map(([v, t]) => <div key={t} className="grow"><div className="num" style={{ fontSize: 30 }}>{v}</div><div className="sm" style={{ opacity: .85 }}>{t}</div></div>)}</div>
+          <div className="row between center">{[[Math.max(0, Math.min(365, n - 1)), 'прошло'], [Math.max(0, Math.min(365, 366 - n)), 'осталось'], [stageOf(Math.min(365, n)), 'этап']].map(([v, t]) => <div key={t} className="grow"><div className="num" style={{ fontSize: 30 }}>{v}</div><div className="sm" style={{ opacity: .85 }}>{t}</div></div>)}</div>
           <p className="sm center" style={{ opacity: .85 }}>{fmt(s.meta.startDate, true)} – {fmt(endDate(s.meta.startDate), true)}</p>
         </section>
         <div className="years">{programMonths(s.meta.startDate).map(m => {

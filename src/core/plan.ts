@@ -5,6 +5,7 @@
 import type { Answers, Category, Goal, Habit, Plan, PlanParams, PoolTask, ScheduleItem, Stage, StageNo, Task } from './types.ts';
 import { AREA, AREAS, STAGES } from '../data/areas.ts';
 import { LANGS, SPORTS, SUBJECTS, busyDay } from '../data/questions.ts';
+import { doubleDays, slotsOf } from './slots.ts';
 import { addDays, dayNumber, duration, fromMin, stageOf, toMin, weekday } from './dates.ts';
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -31,6 +32,9 @@ export function trainingLimits(a: Answers) {
   return careful ? { days: Math.min(3, byAge.days), min: Math.min(30, byAge.min) } : byAge;
 }
 
+/** Тренировки, которые пользователь назвал сам. Их время, дни и длительность план не меняет */
+export const ownTraining = (a: Answers) => one(a, 'sportNow') === 'never' ? [] : slotsOf(a, 'trainAt');
+
 export function deriveParams(a: Answers): PlanParams {
   const areas = vals(a, 'areas').filter(x => AREA[x]);
   if ((vals(a, 'langs').length || own(a, 'langs')) && !areas.includes('languages')) areas.push('languages');
@@ -48,8 +52,9 @@ export function deriveParams(a: Answers): PlanParams {
 
   const now = Number(one(a, 'sportFreq') ?? 0);
   const never = one(a, 'sportNow') === 'never';
+  const mine = ownTraining(a).reduce((n, x) => n + x.days.length, 0);
   const picked = (a.trainAt?.days ?? []).length;
-  const workouts = never ? 0 : clamp(picked || (now ? now + 1 : 3), 2, lim.days);
+  const workouts = never ? 0 : mine || clamp(picked || (now ? now + 1 : 3), 2, lim.days);
 
   return {
     areas,
@@ -150,6 +155,10 @@ export function buildSchedule(p: PlanParams, a: Answers): ScheduleItem[] {
     add({ title: study ? (has(a, 'occupation', 'work') ? 'Учёба и работа' : 'Учёба') : 'Работа', category: study ? 'study' : 'personal', start: a.busyStart, duration: (be - bs + 1440) % 1440 || 480, days: [0, 1, 2, 3, 4], fixed: true, reminder: false, before: 30 });
   }
 
+  const mine = ownTraining(a), extra = slotsOf(a, 'busyMore');
+  for (const x of mine) add({ title: x.name.trim(), category: 'workout', start: x.time, duration: x.min, days: [...x.days], before: 30, note: 'Твоя тренировка. Разминка в начале, заминка в конце.' });
+  for (const x of extra) add({ title: x.name.trim(), category: /репетит|курс|урок|язык|англ|школ|уч[её]б|подготов|лекц|матем|физик/i.test(x.name) ? 'study' : 'personal', start: x.time, duration: x.min, days: [...x.days], fixed: true, before: 30 });
+
   const freeAt = vals(a, 'freeAt');
   const pref = freeAt.includes('evening') ? 18 * 60 + 30 : freeAt.includes('day') ? 14 * 60 : freeAt.includes('morning') ? wake + 45 : 18 * 60 + 30;
   const trainWant = toMin(a.trainAt?.time ?? '18:00');
@@ -166,7 +175,7 @@ export function buildSchedule(p: PlanParams, a: Answers): ScheduleItem[] {
       if (!isBusy || d > 4) return [];
       return be > bs ? [[bs - 20, be + 20]] : [[bs - 20, 1440], [0, be + 20]];
     };
-    const day: Busy[] = Array.from({ length: 7 }, (_, d) => busyOf(d));
+    const day: Busy[] = Array.from({ length: 7 }, (_, d) => [...busyOf(d), ...[...mine, ...extra].filter(x => x.days.includes(d)).map(x => [toMin(x.time) - 15, toMin(x.time) + x.min + 15] as [number, number])]);
     /** Группирует одинаковое время в один повторяющийся пункт */
     const place = (days: number[], want: number, dur: number, base: Omit<ScheduleItem, 'id' | 'start' | 'duration' | 'days' | 'reminder' | 'before' | 'source'>, top = hi) => {
       const by = new Map<number, number[]>();
@@ -181,8 +190,8 @@ export function buildSchedule(p: PlanParams, a: Answers): ScheduleItem[] {
 
     // Тренировки: заканчиваем минимум за 1,5 часа до сна
     const { n, min } = ramp[st - 1];
-    const days = pickDays(n, a.trainAt?.days ?? []);
-    if (n && sports.length) {
+    const days = mine.length ? [...new Set(mine.flatMap(x => x.days))] : pickDays(n, a.trainAt?.days ?? []);
+    if (n && !mine.length && sports.length) {
       sports.forEach((name, i) => {
         const mine = days.filter((_, k) => k % sports.length === i);
         if (!mine.length) return;
@@ -244,6 +253,9 @@ export function buildHabits(p: PlanParams, a: Answers, start: string): Habit[] {
   // Время напоминания — только если оно понятно из самих слов
   const khTime = /сном|вечер|ночь/i.test(kh) ? eve : /утр|подъ[её]м|завтрак/i.test(kh) ? fromMin(toMin(p.wake) + 30) : undefined;
   if (kh) add('key', kh, 'star', ['Минимальная версия, хотя бы 5 минут', 'Полная версия большую часть недели', 'Полная версия каждый день', 'Это часть тебя'], khTime ? { reminder: true, time: khTime } : {});
+
+  const twice = doubleDays(ownTraining(a));
+  if (twice.length) add('recover', 'Восстановление между тренировками', 'heart', ['Поесть, выпить воды, отдохнуть', 'Поесть, отдохнуть, лёгкая растяжка', 'Поесть, отдохнуть, растяжка 10 минут', 'Полное восстановление без спешки'], { days: twice });
 
   // 2. Замены нежелательным привычкам
   const q = vals(a, 'quit');
@@ -312,12 +324,14 @@ export function buildPlan(p: PlanParams, a: Answers, seed = Math.floor(Math.rand
   const age = ageOf(a);
   const beds = bedTargets(p, age);
   const ramp = trainingRamp(p, a);
+  const mine = ownTraining(a), count = mine.reduce((n, x) => n + x.days.length, 0);
   const mg = String(a.mainGoal ?? '').trim();
   const stages: Stage[] = STAGES.map((s, i) => {
     const st = s.no as StageNo;
     const goals: string[] = [];
     if (mg) goals.push([`Главная цель: определить первые шаги («${mg}»)`, 'Главная цель: пройти первую четверть пути', 'Главная цель: пройти половину пути', `Главная цель достигнута: «${mg}»`][i]);
-    if (ramp[i].n) goals.push(`Тренироваться ${ramp[i].n} ${ramp[i].n === 1 ? 'раз' : ramp[i].n < 5 ? 'раза' : 'раз'} в неделю по ${duration(ramp[i].min)}`);
+    if (mine.length) goals.push(`Держать свой график: ${count} ${count % 10 === 1 && count % 100 !== 11 ? 'тренировка' : [2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100) ? 'тренировки' : 'тренировок'} в неделю`);
+    else if (ramp[i].n) goals.push(`Тренироваться ${ramp[i].n} ${ramp[i].n === 1 ? 'раз' : ramp[i].n < 5 ? 'раза' : 'раз'} в неделю по ${duration(ramp[i].min)}`);
     if (p.areas.includes('sleep') || has(a, 'quit', 'late')) goals.push(`Отбой не позже ${beds[i]}`);
     p.areas.forEach(x => goals.push(AREA[x].goals[i]));
     if (own(a, 'areas')) goals.push(`${['Начать', 'Закрепить', 'Развить', 'Завершить'][i]}: ${own(a, 'areas')}`);
@@ -344,9 +358,12 @@ export function buildPlan(p: PlanParams, a: Answers, seed = Math.floor(Math.rand
   });
 
   const notes: string[] = [];
-  if (age < 18) notes.push('Нагрузка подобрана с учётом возраста: техника важнее веса и рекордов, есть дни отдыха. Новые тренировки обсуди с родителями или тренером.');
+  if (mine.length) notes.push('Твои тренировки стоят в расписании так, как указано в анкете, новых план не добавляет.');
+  if (doubleDays(mine).length) notes.push('В дни с двумя тренировками хотя бы одну делай лёгкой, а между ними ешь и отдыхай. Если сил всё меньше или сон стал хуже, снизь нагрузку и обсуди её с тренером.');
+  if (mine.length && new Set(mine.flatMap(x => x.days)).size === 7) notes.push('В твоей неделе нет дня без тренировок. Телу нужен хотя бы один: обсуди с тренером, какой день освободить.');
+  if (age < 18) notes.push((mine.length ? 'Техника важнее веса и рекордов.' : 'Нагрузка подобрана с учётом возраста: техника важнее веса и рекордов, есть дни отдыха.') + ' Новые тренировки обсуди с родителями или тренером.');
   if (age >= 60) notes.push('Нагрузка умеренная, упор на подвижность и равновесие. Перед началом тренировок посоветуйся с врачом.');
-  if (has(a, 'consider', 'health')) notes.push('Есть ограничения по здоровью, поэтому тренировки короче и реже; согласуй их с врачом до начала.');
+  if (has(a, 'consider', 'health')) notes.push('Есть ограничения по здоровью, ' + (mine.length ? 'поэтому свои тренировки' : 'поэтому тренировки короче и реже; их') + ' согласуй с врачом до начала.');
   if (p.workoutsPerWeek) notes.push('Боль, головокружение или сильная усталость — сигнал остановиться. День отдыха не ломает прогресс.');
   if (toMin(beds[2]) !== toMin(p.bed)) notes.push(`Отбой сдвигается плавно: ${beds[0]} → ${beds[1]} → ${beds[2]}. Для твоего возраста ориентир — около ${duration(sleepNeed(age))} сна.`);
   if (own(a, 'consider')) notes.push(`Твои пожелания: ${own(a, 'consider')}`);

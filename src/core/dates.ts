@@ -21,6 +21,8 @@ export const diffDays = (a: string, b: string) => {
 export const weekday = (s: string) => (parse(s).getDay() + 6) % 7;
 export const dayNumber = (start: string, date: string) => diffDays(start, date) + 1;
 export const endDate = (start: string) => addDays(start, TOTAL_DAYS - 1);
+/** Дата, с которой удобно начать: в последние дни года — 1 января */
+export const nextNewYear = (today: string) => today.slice(5) === '01-01' ? today : `${Number(today.slice(0, 4)) + 1}-01-01`;
 export const weekStart = (s: string) => addDays(s, -weekday(s));
 
 export const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];

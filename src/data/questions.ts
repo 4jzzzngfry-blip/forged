@@ -1,5 +1,7 @@
 import type { Answers } from '../core/types.ts';
 import { AREAS } from './areas.ts';
+import { slotsOf, slotsOk } from '../core/slots.ts';
+import { daysText, duration } from '../core/dates.ts';
 
 export interface Opt { v: string; t: string }
 export interface Question {
@@ -7,7 +9,7 @@ export interface Question {
   block: number;
   title: string;
   hint?: string;
-  type: 'text' | 'long' | 'number' | 'single' | 'multi' | 'scale' | 'time' | 'multitime';
+  type: 'text' | 'long' | 'number' | 'single' | 'multi' | 'scale' | 'time' | 'slots';
   options?: Opt[];
   /** Поле для собственного ответа */
   own?: string;
@@ -24,6 +26,8 @@ export const BLOCKS = ['О тебе', 'Цели на год', 'Привычки,
 const o = (...x: [string, string][]): Opt[] => x.map(([v, t]) => ({ v, t }));
 const occ = (a: Answers) => (a.occupation?.v ?? []) as string[];
 export const busyDay = (a: Answers) => occ(a).some(x => x === 'study' || x === 'work');
+const trains = (a: Answers) => a.sportNow?.v?.[0] !== 'never';
+const ownTimes = (a: Answers) => trains(a) && slotsOf(a, 'trainAt').length > 0;
 const learner = (a: Answers) => occ(a).includes('study') || (a.areas?.v ?? []).includes('school');
 
 export const SPORTS = o(['martial', 'Единоборства'], ['gym', 'Тренажёрный зал'], ['swim', 'Плавание'], ['run', 'Бег'], ['bike', 'Велосипед'], ['home', 'Домашние тренировки'], ['team', 'Командные виды спорта']);
@@ -45,17 +49,18 @@ export const QUESTIONS: Question[] = [
 
   { id: 'sportNow', block: 3, title: 'Занимаешься ли ты спортом?', type: 'single', options: o(['yes', 'Да, регулярно'], ['some', 'Иногда'], ['no', 'Сейчас нет, но хочу'], ['never', 'Не хочу тренировок, только лёгкое движение']), required: true },
   { id: 'sports', block: 3, title: 'Каким спортом занимаешься или хочешь заниматься?', hint: 'Можно выбрать несколько.', type: 'multi', options: SPORTS, own: 'Другое', required: true, show: a => a.sportNow?.v?.[0] !== 'never' },
-  { id: 'sportFreq', block: 3, title: 'Сколько раз в неделю тренируешься сейчас?', type: 'single', options: o(['1', '1 раз'], ['2', '2 раза'], ['3', '3 раза'], ['4', '4 раза'], ['5', '5 раз'], ['6', '6 раз и больше']), required: true, show: a => ['yes', 'some'].includes(a.sportNow?.v?.[0]) },
+  { id: 'trainAt', block: 3, title: 'Когда у тебя тренировки?', hint: 'Расскажи своими словами: какие, в какие дни и во сколько. Можно несколько в день. Текст удобно надиктовать микрофоном на клавиатуре.', type: 'slots', placeholder: 'Например: по будням зал в 8 утра и бокс с 18:00 до 19:30', def: { days: [], time: '18:00', slots: [] }, show: trains },
+  { id: 'sportFreq', block: 3, title: 'Сколько раз в неделю тренируешься сейчас?', type: 'single', options: o(['1', '1 раз'], ['2', '2 раза'], ['3', '3 раза'], ['4', '4 раза'], ['5', '5 раз'], ['6', '6 раз и больше']), required: true, show: a => ['yes', 'some'].includes(a.sportNow?.v?.[0]) && !ownTimes(a) },
   { id: 'coach', block: 3, title: 'Есть ли у тебя тренер?', type: 'single', options: o(['yes', 'Да, занимаюсь с тренером'], ['no', 'Нет, занимаюсь самостоятельно']), required: true, show: a => a.sportNow?.v?.[0] !== 'never' },
   { id: 'gym', block: 3, title: 'Есть ли доступ к спортивному залу?', type: 'single', options: o(['yes', 'Да'], ['no', 'Нет']), required: true, show: a => a.sportNow?.v?.[0] !== 'never' },
   { id: 'skills', block: 3, title: 'Какие навыки хочешь развивать?', type: 'multi', options: o(['strength', 'Сила'], ['endurance', 'Выносливость'], ['flex', 'Гибкость'], ['speed', 'Скорость'], ['coord', 'Координация'], ['tech', 'Техника'], ['posture', 'Осанка']), own: 'Другое' },
-  { id: 'sportMin', block: 3, title: 'Сколько времени можешь выделять на физическую активность за раз?', type: 'single', options: o(['15', '15 минут'], ['30', '30 минут'], ['45', '45 минут'], ['60', '1 час'], ['90', '1,5 часа']), required: true },
+  { id: 'sportMin', block: 3, title: 'Сколько времени можешь выделять на физическую активность за раз?', type: 'single', options: o(['15', '15 минут'], ['30', '30 минут'], ['45', '45 минут'], ['60', '1 час'], ['90', '1,5 часа']), required: true, show: a => !ownTimes(a) },
 
   { id: 'wake', block: 4, title: 'Во сколько обычно просыпаешься?', type: 'time', def: '07:00', required: true },
   { id: 'bed', block: 4, title: 'Во сколько ложишься спать?', hint: 'Если отбой слишком поздний, план будет сдвигать его плавно.', type: 'time', def: '23:00', required: true },
   { id: 'busyStart', block: 4, title: 'Во сколько начинается учёба или работа?', type: 'time', def: '08:30', required: true, show: busyDay },
   { id: 'busyEnd', block: 4, title: 'Во сколько заканчиваются занятия?', type: 'time', def: '15:00', required: true, show: busyDay },
-  { id: 'trainAt', block: 4, title: 'Когда у тебя тренировки?', hint: 'Отметь дни и удобное время. Без дней приложение распределит само.', type: 'multitime', def: { days: [], time: '18:00' }, show: a => a.sportNow?.v?.[0] !== 'never' },
+  { id: 'busyMore', block: 4, title: 'Что ещё стоит у тебя в расписании?', hint: 'Репетитор, кружок, курсы, подработка. План не займёт это время. Если ничего нет, просто продолжай.', type: 'slots', placeholder: 'Например: репетитор по математике во вторник с 16:00 до 17:30', def: { days: [], time: '', slots: [] } },
   { id: 'freeAt', block: 4, title: 'Когда у тебя свободное время?', type: 'multi', options: o(['morning', 'Утром'], ['day', 'Днём'], ['evening', 'Вечером'], ['weekend', 'В выходные']), required: true },
   { id: 'studyNow', block: 4, title: 'Сколько времени сейчас уделяешь обучению?', hint: 'Самостоятельно, кроме уроков и работы.', type: 'single', options: o(['0', 'Почти нисколько'], ['20', 'До 30 минут в день'], ['45', '30–60 минут в день'], ['90', 'Больше часа в день']), required: true },
 
@@ -81,6 +86,7 @@ export const visible = (a: Answers) => QUESTIONS.filter(q => !q.show || q.show(a
 
 export const isAnswered = (q: Question, a: Answers): boolean => {
   const v = a[q.id];
+  if (q.type === 'slots') return !!v?.text?.trim() || slotsOk(v);
   if (!q.required) return true;
   switch (q.type) {
     case 'text': case 'long': return !!String(v ?? '').trim();
@@ -98,7 +104,9 @@ export const answerText = (q: Question, a: Answers): string => {
     if (v.own?.trim()) t.push(v.own.trim());
     return t.join(', ') || '—';
   }
-  if (q.type === 'multitime') {
+  if (q.type === 'slots') {
+    if (v.slots?.length) return v.slots.map((x: any) => `${x.name}: ${daysText(x.days).toLowerCase()}, ${x.time}, ${duration(x.min)}`).join('; ');
+    if (!v.time) return '—';
     const w = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     return `${v.days?.length ? v.days.map((d: number) => w[d]).join(', ') : 'Дни подберёт план'} · ${v.time}`;
   }

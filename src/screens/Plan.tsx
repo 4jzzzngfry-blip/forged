@@ -3,6 +3,8 @@ import { Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import type { PlanParams, Stage } from '../core/types.ts';
 import { actions, rangeStat, useApp } from '../core/store.ts';
 import { addDays, dayNumber, daysText, duration, fmt, stageOf } from '../core/dates.ts';
+import { slotsOk, type SlotsValue } from '../core/slots.ts';
+import { SlotsEditor } from '../ui/Slots.tsx';
 import { areaTitle, trainingLimits, uid } from '../core/plan.ts';
 import { AREAS } from '../data/areas.ts';
 import { Bar, Check2, Empty, Field, Full, Seg, Sheet, Toggle, ask, toast } from '../ui/kit.tsx';
@@ -74,22 +76,26 @@ export function Tune({ onClose }: { onClose: () => void }) {
   const { state: s } = useApp();
   const [p, set] = useState<PlanParams>(s.plan!.params);
   const up = (x: Partial<PlanParams>) => set({ ...p, ...x });
-  const lim = trainingLimits(s.meta.answers);
+  const lim = trainingLimits(s.meta.answers), never = s.meta.answers.sportNow?.v?.[0] === 'never';
+  const [tr, setTr] = useState<SlotsValue>(s.meta.answers.trainAt ?? { days: [], time: '18:00', slots: [] });
+  const own = !never && !!tr.slots?.length;
   const save = async () => {
     if (!await ask('Пересобрать план?', 'Привычки, расписание и задачи обновятся с сегодняшнего дня. Вся история, твои цели и всё, что ты добавил или изменил сам, останется. Удалённые стандартные задачи вернутся.', 'Пересобрать')) return;
-    actions.rebuild(p); toast('План обновлён'); onClose();
+    const n = tr.slots?.reduce((k, x) => k + x.days.length, 0) ?? 0;
+    actions.rebuild(own ? { ...p, workoutsPerWeek: n } : { ...p, workoutsPerWeek: Math.min(p.workoutsPerWeek, lim.days) }, never ? undefined : tr); toast('План обновлён'); onClose();
   };
   return <Full title="Настроить план" onClose={onClose}>
     <section className="stack"><h2>Направления</h2><div className="wrap">{AREAS.map(a => { const on = p.areas.includes(a.id); return <button key={a.id} aria-pressed={on} className={`chip ${on ? 'on' : ''}`} onClick={() => up({ areas: on ? p.areas.filter(x => x !== a.id) : [...p.areas, a.id] })}>{a.title}</button>; })}</div>{!p.areas.length && <p className="sm" style={{ color: 'var(--warm)' }}>Выбери хотя бы одно направление.</p>}</section>
     <section className="card stack"><h2>Нагрузка</h2>
       <Step label="Задач в день" v={p.tasksPerDay} set={v => up({ tasksPerDay: v })} min={1} max={6} />
-      <Step label="Тренировок в неделю" v={p.workoutsPerWeek} set={v => up({ workoutsPerWeek: v })} min={0} max={lim.days} />
-      <Step label="Одна тренировка" v={p.workoutMinutes} set={v => up({ workoutMinutes: v })} min={10} max={lim.min} step={5} f={duration} />
+      {!own && <><Step label="Тренировок в неделю" v={Math.min(p.workoutsPerWeek, lim.days)} set={v => up({ workoutsPerWeek: v })} min={0} max={lim.days} />
+      <Step label="Одна тренировка" v={p.workoutMinutes} set={v => up({ workoutMinutes: v })} min={10} max={lim.min} step={5} f={duration} /></>}
       <Step label="Обучение в день" v={p.studyMinutes} set={v => up({ studyMinutes: v })} min={0} max={180} step={15} f={v => v ? duration(v) : 'нет'} />
       <Toggle on={p.lightWeekends} set={v => up({ lightWeekends: v })} label="Лёгкие выходные" sub="Одна задача в субботу и воскресенье" />
-      <p className="dim xs">Верхние границы тренировок зависят от возраста и ответов о здоровье.</p>
+      <p className="dim xs">{own ? 'Тренировки идут по твоему графику ниже.' : 'Верхние границы тренировок зависят от возраста и ответов о здоровье.'}</p>
     </section>
+    {!never && <section className="stack"><h2>Мои тренировки</h2><p className="mut sm">Напиши своими словами или добавь вручную. В день может быть несколько.</p><SlotsEditor v={tr} set={setTr} name="Тренировка" placeholder="Например: по будням зал в 8 утра и бокс в 18:00" /></section>}
     <section className="card stack"><h2>Режим</h2><div className="row"><div className="grow"><Field label="Подъём"><input className="inp" type="time" value={p.wake} onChange={e => e.target.value && up({ wake: e.target.value })} /></Field></div><div className="grow"><Field label="Обычный отбой"><input className="inp" type="time" value={p.bed} onChange={e => e.target.value && up({ bed: e.target.value })} /></Field></div></div></section>
-    <button className="btn" disabled={!p.areas.length} onClick={save}>Пересобрать план</button>
+    <button className="btn" disabled={!p.areas.length || (!never && !slotsOk(tr))} onClick={save}>Пересобрать план</button>
   </Full>;
 }

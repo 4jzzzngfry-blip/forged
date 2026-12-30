@@ -3,6 +3,7 @@ import { ArrowLeft, Check, X } from 'lucide-react';
 import { actions, useApp } from '../core/store.ts';
 import { BLOCKS, isAnswered, visible, type Question } from '../data/questions.ts';
 import { ask, Days, useBack } from '../ui/kit.tsx';
+import { SlotsEditor, applyText } from '../ui/Slots.tsx';
 import { buzz } from '../platform/notify.ts';
 
 export function Survey({ onDone }: { onDone: () => void }) {
@@ -22,6 +23,8 @@ export function Survey({ onDone }: { onDone: () => void }) {
   const next = () => {
     if (!ok) return;
     buzz();
+    // Текст ещё не разложен на карточки: сначала показываем, что получилось
+    if (q.type === 'slots' && answers[q.id]?.text?.trim()) { const r = applyText(answers[q.id], slotName(q)); if (r) set(r); return; }
     const a = answers[q.id] === undefined && q.def !== undefined ? { ...answers, [q.id]: q.def } : answers;
     actions.draft(a, last ? i : i + 1);
     setDir('fwd');
@@ -57,6 +60,7 @@ export function Survey({ onDone }: { onDone: () => void }) {
   );
 }
 
+const slotName = (q: Question) => q.id === 'trainAt' ? 'Тренировка' : 'Занятие';
 function Input({ q, v, set, next }: { q: Question; v: any; set: (v: any) => void; next: () => void }) {
   const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); next(); } };
   switch (q.type) {
@@ -67,9 +71,10 @@ function Input({ q, v, set, next }: { q: Question; v: any; set: (v: any) => void
       {v && !isAnswered(q, { [q.id]: v }) && <p className="sm" style={{ color: 'var(--warm)' }}>Укажи возраст от {q.min} до {q.max}.</p>}
     </div>;
     case 'time': return <input className="inp big" type="time" value={v ?? q.def} aria-label={q.title} onChange={e => e.target.value && set(e.target.value)} />;
-    case 'multitime': {
+    case 'slots': {
       const x = v ?? q.def;
-      return <div className="stack" style={{ gap: 16 }}><Days value={x.days} set={days => set({ ...x, days })} /><input className="inp big" type="time" value={x.time} aria-label="Время тренировки" onChange={e => e.target.value && set({ ...x, time: e.target.value })} /></div>;
+      return <div className="stack" style={{ gap: 16 }}><SlotsEditor v={x} set={set} name={slotName(q)} placeholder={q.placeholder} />
+        {q.id === 'trainAt' && !x.slots?.length && !x.text?.trim() && <section className="stack"><p className="mut sm">Точного графика нет? Отметь удобные дни и время, а виды спорта приложение распределит само.</p><Days value={x.days} set={days => set({ ...x, days })} /><input className="inp" type="time" value={x.time} aria-label="Время тренировки" onChange={e => e.target.value && set({ ...x, time: e.target.value })} /></section>}</div>;
     }
     case 'scale': {
       const n = q.max!, cur = v ?? q.def;

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { bedTargets, buildGoals, buildHabits, buildPlan, buildSchedule, deriveParams, findSlot, generateTasks, pickDays, trainingRamp } from '../src/core/plan.ts';
+import { bedTargets, buildGoals, buildHabits, buildPlan, buildSchedule, deriveParams, findSlot, generateTasks, ownTraining, pickDays, trainingRamp } from '../src/core/plan.ts';
 import { addDays, dayNumber, endDate, stageOf, toMin } from '../src/core/dates.ts';
 import { QUESTIONS } from '../src/data/questions.ts';
+
+import { parseSlots } from '../src/core/slots.ts';
 
 const start = '2027-01-01';
 const c = (...v: string[]) => ({ v });
@@ -18,7 +20,7 @@ assert.equal(findSlot([[1000, 1100]], 1050, 30, 400, 1300), 1100);
 assert.deepEqual(pickDays(3, [0, 1, 2, 3, 4, 5]), [0, 2, 4]);
 
 const pick = <T,>(x: T[], n: number) => x[n % x.length];
-let checked = 0;
+let checked = 0, own = 0;
 /** Перебор случайных анкет: план обязан быть корректным для любых ответов */
 for (let i = 0; i < 1500; i++) {
   const a: any = {};
@@ -27,7 +29,11 @@ for (let i = 0; i < 1500; i++) {
     if (q.type === 'number') a[q.id] = String(7 + r % 94);
     else if (q.type === 'scale') a[q.id] = q.min! + r % (q.max! - q.min! + 1);
     else if (q.type === 'time') a[q.id] = `${String(r % 24).padStart(2, '0')}:${pick(['00', '30'], r)}`;
-    else if (q.type === 'multitime') a[q.id] = { days: [0, 1, 2, 3, 4, 5, 6].filter(() => Math.random() < .4), time: `${String(r % 24).padStart(2, '0')}:15` };
+    else if (q.type === 'slots') {
+      const some = () => [0, 1, 2, 3, 4, 5, 6].filter(() => Math.random() < .4), one = [r % 7];
+      const at = q.id === 'trainAt' ? [6, 17] : [12, 20]; // свои занятия в тесте не накладываются друг на друга
+      a[q.id] = { days: some(), time: `${String(r % 24).padStart(2, '0')}:15`, slots: r % 2 ? [] : at.slice(0, 1 + r % 4 / 2).map((h, k) => ({ id: `${k}`, name: 'Своё', days: [...new Set([...some(), ...one])], time: `${String(h).padStart(2, '0')}:00`, min: 60 + r % 60 })) };
+    }
     else if (q.options) a[q.id] = { v: q.type === 'single' ? [pick(q.options, r).v] : q.options.filter(() => Math.random() < .35).map(x => x.v), own: q.own && r % 3 === 0 ? 'своё' : '' };
     else a[q.id] = r % 2 ? 'текст' : '';
   }
@@ -38,9 +44,12 @@ for (let i = 0; i < 1500; i++) {
   for (const r of trainingRamp(p, a)) assert.ok(r.n <= 5 && r.min <= 90, 'безопасная нагрузка');
   if (Number(a.age) < 18) for (const r of trainingRamp(p, a)) assert.ok(r.min <= 75);
   for (const x of s) { assert.match(x.start, /^\d\d:\d\d$/); assert.ok(x.duration > 0); assert.ok(x.days!.length); }
+  // Свои тренировки попадают в расписание без изменений, лишних план не добавляет
+  const mine = ownTraining(a);
+  if (mine.length) { const w = s.filter(x => x.category === 'workout' && !x.title.startsWith('Прогулка')); assert.deepEqual(w.map(x => [x.title, x.start, x.duration, x.days]), mine.map(x => [x.name, x.time, x.min, x.days])); own++; }
   // Занятия одного дня не пересекаются
   for (const st of [1, 2, 3, 4]) for (let d = 0; d < 7; d++) {
-    const it = s.filter(x => !x.fixed && x.category !== 'reminder' && x.stage === st && x.days!.includes(d)).map(x => [toMin(x.start), toMin(x.start) + x.duration]).sort((x, y) => x[0] - y[0]);
+    const it = s.filter(x => !x.fixed && x.category !== 'reminder' && (!x.stage || x.stage === st) && x.days!.includes(d)).map(x => [toMin(x.start), toMin(x.start) + x.duration]).sort((x, y) => x[0] - y[0]);
     for (let k = 1; k < it.length; k++) assert.ok(it[k][0] >= it[k - 1][1], 'пересечение занятий');
   }
   if (i < 60) for (let d = 1; d <= 365; d++) {
@@ -57,4 +66,18 @@ assert.deepEqual(generateTasks(plan, start, '2027-05-05'), generateTasks(plan, s
 assert.deepEqual(buildGoals(base).map(g => g.title), ['Стать сильнее', 'раз', 'два']);
 assert.ok(!buildSchedule(p, base).some(x => x.title === 'Тренажёрный зал'), 'без зала — тренировка дома');
 if (process.argv.includes('-v')) { console.log(buildSchedule(p, base).filter(x => (x.stage ?? 1) === 1).map(x => `${x.start} ${x.duration} ${x.days} ${x.title}`).join('\n')); console.log(buildHabits(p, base, start).map(h => h.from + ' ' + h.title + ' | ' + h.levels![0]).join('\n')); for (let d = 1; d < 8; d++) console.log(d, generateTasks(plan, start, addDays(start, d - 1)).map(t => t.title)); }
+assert.ok(own > 300);
+const say = (t: string) => parseSlots(t).map(x => `${x.name} ${x.days.join('')} ${x.time} ${x.min}`);
+for (const [t, ...want] of [
+  ['По будням зал в 8 утра и бокс в 18:00', 'Зал 01234 08:00 60', 'Бокс 01234 18:00 60'],
+  ['бокс в 18:00 по пн, ср и пт, зал в 8:00 по вт и чт', 'Бокс 024 18:00 60', 'Зал 13 08:00 60'],
+  ['у меня 2 трени в день: в 8 и в 18', 'Тренировка  08:00 60', 'Тренировка  18:00 60'],
+  ['утром зал вечером бокс', 'Зал  08:00 60', 'Бокс  18:00 60'],
+  ['Каждый день кроме воскресенья в 7:00 бег, в 19.30 борьба полтора часа', 'Бег 012345 07:00 60', 'Борьба 012345 19:30 90'],
+  ['зал с 8 до 10 утра, борьба с 6 до 8 вечера пн-пт', 'Зал 01234 08:00 120', 'Борьба 01234 18:00 120'],
+  ['Плавание в восемь утра и футбол в шесть вечера каждый день', 'Плавание 0123456 08:00 60', 'Футбол 0123456 18:00 60'],
+  ['зал в 10 часов на 2 часа с понедельника по пятницу', 'Зал 01234 10:00 120'],
+  ['Репетитор по математике вт 16:00-17:30', 'Репетитор по математике 1 16:00 90'],
+  ['люблю спорт'],
+]) assert.deepEqual(say(t), want, t);
 console.log(`✓ Движок плана: 1500 анкет, ${checked} сгенерированных дней`);

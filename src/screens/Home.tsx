@@ -12,7 +12,7 @@ import { exportJson } from '../platform/backup.ts';
 export function Home({ openPlan }: { openPlan: () => void }) {
   const { state: s, today } = useApp();
   const [add, setAdd] = useState(false), [day, setDay] = useState(false), [habit, setHabit] = useState<string | null>(null);
-  const n = dayNumber(s.meta.startDate, today), over = n > TOTAL_DAYS;
+  const n = dayNumber(s.meta.startDate, today), over = n > TOTAL_DAYS, before = n < 1;
   const st = dayStat(s, today), stage = STAGES[stageOf(Math.min(365, n)) - 1];
   const habits = habitsFor(s, today), tasks = tasksFor(s, today);
   const nowMin = fromMin(new Date().getHours() * 60 + new Date().getMinutes());
@@ -40,7 +40,7 @@ export function Home({ openPlan }: { openPlan: () => void }) {
         <button className="ib" aria-label="Заметка дня и день отдыха" onClick={() => setDay(true)}><NotebookPen size={20} /></button>
       </header>
 
-      {over ? <Finish /> : <section className="card hero stack" style={{ gap: 14 }}>
+      {over ? <Finish /> : before ? <Countdown n={1 - n} openPlan={openPlan} /> : <section className="card hero stack" style={{ gap: 14 }}>
         <div className="row between">
           <div>
             <div className="sm" style={{ opacity: .85 }}>День программы</div>
@@ -59,7 +59,7 @@ export function Home({ openPlan }: { openPlan: () => void }) {
         <div className="row"><button className="btn small grow" onClick={() => { actions.carry(yest, today); toast('Задачи добавлены в сегодняшний план'); }}>Перенести</button><button className="btn ghost small grow" onClick={() => actions.settings({ carryDismissed: today })}>Отпустить</button></div></section>}
       {needCopy && <button className="item tap" onClick={() => exportJson().then(ok => ok && toast('Копия создана')).catch(() => toast('Не удалось создать копию'))}><span className="ico"><HardDriveDownload size={21} /></span><span className="body"><span className="ttl" style={{ display: 'block' }}>Сохрани резервную копию</span><span className="tag">Так годовой прогресс точно не потеряется</span></span><ChevronRight size={19} className="dim" /></button>}
 
-      {!over && <>
+      {!over && !before && <>
         <section className="stack">
           <div className="row between"><h2>Привычки</h2><span className="mut sm">{st.h[0]} из {st.h[1]}</span></div>
           {habits.map(x => <HabitRow key={x.id} s={s} h={x} date={today} now={today} onOpen={() => setHabit(x.id)} />)}
@@ -82,6 +82,25 @@ export function Home({ openPlan }: { openPlan: () => void }) {
       {habit && <HabitDetail id={habit} onClose={() => setHabit(null)} />}
     </main>
   );
+}
+
+function Countdown({ n, openPlan }: { n: number; openPlan: () => void }) {
+  const { state: s, today } = useApp();
+  const d = s.meta.startDate, first = itemsFor(s, d).filter(x => x.category !== 'reminder');
+  const now = async () => { if (await ask('Начать сегодня?', `Сегодня станет первым днём, а программа закончится ${fmt(endDate(today), true)}.`, 'Начать сегодня')) { actions.startDate(today); toast('Поехали! Это твой первый день'); } };
+  return <>
+    <section className="card hero stack" style={{ gap: 14 }}>
+      <div><div className="sm" style={{ opacity: .85 }}>До старта</div><div className="num" style={{ fontSize: 42, lineHeight: 1.1 }}>{daysWord(n)}</div><div className="sm" style={{ marginTop: 4 }}>{fmt(d, true)} – {fmt(endDate(d), true)}</div></div>
+      <Flight day={1} />
+      <p className="sm">План готов. {fmtFull(d).replace(/^./, c => c.toUpperCase())} программа начнётся сама.</p>
+      <button className="btn white" onClick={openPlan}>Посмотреть полный план<ChevronRight size={19} /></button>
+    </section>
+    <section className="stack"><h2>Твой первый день</h2>
+      {first.map(x => <div className="item" key={x.id}><b className="num" style={{ fontSize: 14 }}>{x.start}</b><span className="dot" style={{ background: `var(--${x.category})` }} /><span className="body ttl">{x.title}</span></div>)}
+      {habitsFor(s, d).map(h => <div className="item" key={h.id}><span className="body ttl">{h.title}</span><span className="tag">привычка</span></div>)}
+    </section>
+    <button className="btn ghost" onClick={now}>Не ждать, начать сегодня</button>
+  </>;
 }
 
 function Finish() {

@@ -1,30 +1,39 @@
 import { useEffect, useRef, useState } from 'react';
 import { actions, useApp } from '../core/store.ts';
-import { endDate, fmt } from '../core/dates.ts';
+import { addDays, diffDays, endDate, fmt, nextNewYear } from '../core/dates.ts';
 import { Ship, Sky } from '../ui/Rocket.tsx';
 import { pickBackup } from './Data.tsx';
+import { Field, Seg } from '../ui/kit.tsx';
 
 const DEFAULT = 'Я обещаю себе не сдаваться и делать хотя бы маленький шаг каждый день.';
 
 export function Welcome() {
   const { state, today } = useApp();
   const [text, setText] = useState(state.meta.promise || DEFAULT);
-  const start = () => { actions.promise(text.trim() || DEFAULT); actions.startSurvey(false); };
+  const ny = nextNewYear(today);
+  const [picked, setFrom] = useState(state.meta.startDate > today ? state.meta.startDate : diffDays(today, ny) <= 31 ? ny : today);
+  const from = picked < today ? today : picked;
+  const [other, setOther] = useState(from !== today && from !== ny);
+  const start = () => { actions.chooseStart(from); actions.promise(text.trim() || DEFAULT); actions.startSurvey(false); };
   return (
     <main className="app welcome">
       <div className="center wordmark">FORGED</div>
       <Sky />
       <div className="stack center" style={{ gap: 12 }}>
         <h1>Мы создали для тебя план, который поможет достичь твоих целей</h1>
-        <p className="mut">Твоя новая версия начинается сегодня.</p>
+        <p className="mut">Твоя новая версия начинается {from === today ? 'сегодня' : fmt(from)}.</p>
       </div>
       <div className="card hero row between">
         <div><div className="num" style={{ fontSize: 46, lineHeight: 1 }}>365</div><div className="sm" style={{ marginTop: 4 }}>дней</div></div>
         <div className="stack sm" style={{ gap: 8 }}>
-          <div><span style={{ opacity: .8 }}>Начало</span><br /><b>{fmt(today, true)}</b></div>
-          <div><span style={{ opacity: .8 }}>Завершение</span><br /><b>{fmt(endDate(today), true)}</b></div>
+          <div><span style={{ opacity: .8 }}>Начало</span><br /><b>{fmt(from, true)}</b></div>
+          <div><span style={{ opacity: .8 }}>Завершение</span><br /><b>{fmt(endDate(from), true)}</b></div>
         </div>
       </div>
+      <section className="stack"><span className="mut sm">Когда начинаем?</span>
+        <Seg value={other ? 'other' : from === today ? 'today' : 'ny'} set={v => { setOther(v === 'other'); if (v !== 'other') setFrom(v === 'today' ? today : ny); }} options={[...(today === ny ? [] : [['ny', '1 января'] as ['ny', string]]), ['today', 'Сегодня'], ['other', 'Другая дата']]} />
+        {other && <Field label="Дата начала"><input className="inp" type="date" min={today} max={addDays(today, 365)} value={from} onChange={e => { const d = e.target.value; if (d >= today && d <= addDays(today, 365)) setFrom(d); }} /></Field>}
+      </section>
       <label className="card promise stack">
         <span className="lbl">Моё обещание</span>
         <textarea value={text} maxLength={240} onChange={e => setText(e.target.value)} aria-label="Текст личного обещания" />

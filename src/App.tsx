@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { CalendarDays, ChartNoAxesColumnIncreasing, House, Repeat, UserRound } from 'lucide-react';
 import { App as Cap } from '@capacitor/app';
-import { actions, tick, useApp } from './core/store.ts';
-import { dayNumber, stageOf } from './core/dates.ts';
+import { actions, getSnap, tick, useApp } from './core/store.ts';
+import { dayNumber, fmt, stageOf } from './core/dates.ts';
 import { STAGES } from './data/areas.ts';
 import { Overlays, Sheet, goBack, toast } from './ui/kit.tsx';
 import { Building, Welcome } from './screens/Welcome.tsx';
@@ -47,7 +47,7 @@ export function App() {
     const first = !s.meta.onboarded;
     actions.finishSurvey();
     setBuilding(false); setTab('home'); setPlan(true);
-    toast(first ? 'План готов. Это твой первый день!' : 'План обновлён');
+    toast(first ? getSnap().state.meta.startDate > today ? `План готов. Старт ${fmt(getSnap().state.meta.startDate)}!` : 'План готов. Это твой первый день!' : 'План обновлён');
     if (first && native) askPermission().then(ok => ok && actions.settings({ notifications: true }));
   };
 

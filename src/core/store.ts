@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import type { AppState, DayRecord, Habit, LogEntry, Meta, PlanParams, ScheduleItem, Settings, Task } from './types.ts';
 import { loadAll, saveDiff } from './db.ts';
-import { TOTAL_DAYS, addDays, dayNumber, endDate, stageOf, todayIso, weekday } from './dates.ts';
+import type { SlotsValue } from './slots.ts';
+import { TOTAL_DAYS, addDays, dayNumber, diffDays, endDate, stageOf, todayIso, weekday } from './dates.ts';
 import { buildGoals, buildHabits, buildPlan, buildSchedule, deriveParams, generateTasks, uid } from './plan.ts';
 import { visible } from '../data/questions.ts';
 import { STAGES } from '../data/areas.ts';
@@ -181,6 +182,7 @@ export function tick() { if (ready && todayIso() !== today) { rollover(); emit()
 export const actions = {
   settings: (p: Partial<Settings>) => update(s => setMeta(s, { settings: { ...s.meta.settings, ...p } })),
   info: (x: { name: string; age: string; future: string }) => update(s => logged(setMeta(s, { answers: { ...s.meta.answers, ...x } }), 'system', 'Изменена личная информация')),
+  chooseStart: (startDate: string) => update(s => setMeta(s, { startDate })),
   promise: (promise: string) => update(s => setMeta(s, { promise })),
 
   startSurvey: (retake: boolean) => update(s => ({ ...s, draft: { answers: retake ? s.meta.answers : {}, index: 0, started: true } })),
@@ -200,15 +202,16 @@ export const actions = {
       n = { ...n, goals: [...goals, ...fresh] };
       return logged(n, 'plan', 'Анкета пройдена заново, план обновлён');
     }
+    const start = s.meta.startDate > todayIso() ? s.meta.startDate : todayIso();
     const n: AppState = {
-      ...setMeta(s, { answers, onboarded: true, startDate: todayIso(), settings: { ...s.meta.settings, seenStage: 1, seenFinish: false } }),
+      ...setMeta(s, { answers, onboarded: true, startDate: start, settings: { ...s.meta.settings, seenStage: 1, seenFinish: false } }),
       draft: null, days: {},
-      plan: buildPlan(params, answers), habits: buildHabits(params, answers, todayIso()), schedule: buildSchedule(params, answers), goals: buildGoals(answers),
+      plan: buildPlan(params, answers), habits: buildHabits(params, answers, start), schedule: buildSchedule(params, answers), goals: buildGoals(answers),
     };
     return logged(n, 'plan', 'Создан индивидуальный план на 365 дней');
   }),
 
-  rebuild: (params: PlanParams) => update(s => logged(applyPlan(s, params), 'plan', 'План изменён в настройках')),
+  rebuild: (params: PlanParams, trainAt?: SlotsValue) => update(s => logged(applyPlan(trainAt ? setMeta(s, { answers: { ...s.meta.answers, trainAt } }) : s, params), 'plan', 'План изменён в настройках')),
 
   toggleHabit: (id: string, date: string) => update(s => withDay(s, date, d => ({ ...d, habits: flip(d.habits, id) }))),
   toggleSession: (id: string, date: string) => update(s => withDay(s, date, d => ({ ...d, sessions: flip(d.sessions, id) }))),
@@ -264,7 +267,7 @@ export const actions = {
     return text ? logged(n, text.startsWith('Цель') ? 'goal' : 'plan', text) : n;
   }),
 
-  startDate: (d: string) => update(s => logged(finalize(setMeta(s, { startDate: d, settings: { ...s.meta.settings, seenStage: stageOf(Math.max(1, Math.min(365, dayNumber(d, today)))) } }), today), 'system', 'Изменена дата начала программы')),
+  startDate: (d: string) => update(s0 => { const s = shiftHabits(s0, d); return logged(finalize(setMeta(s, { startDate: d, settings: { ...s.meta.settings, seenStage: stageOf(Math.max(1, Math.min(365, dayNumber(d, today)))) } }), today), 'system', 'Изменена дата начала программы'); }),
   newYear: () => update(s => {
     const base = { ...s, days: Object.fromEntries(Object.entries(s.days).filter(([d]) => d !== today)), habits: s.habits.filter(h => !h.archivedOn) };
     const n = setMeta(base, { startDate: today, settings: { ...s.meta.settings, seenStage: 1, seenFinish: false } });
@@ -274,6 +277,13 @@ export const actions = {
   reset: () => update(() => emptyState()),
   log: (text: string) => update(s => logged(s, 'system', text)),
 };
+
+/** Если программа ещё не началась или переносится вперёд, привычки плана сдвигаются вместе с датой старта */
+function shiftHabits(s: AppState, d: string): AppState {
+  if (s.meta.startDate <= today && d <= today) return s;
+  const by = diffDays(s.meta.startDate, d);
+  return { ...s, habits: s.habits.map(h => h.source === 'plan' && !h.archivedOn ? { ...h, from: addDays(h.from, by) } : h) };
+}
 
 const flip = (m: Record<string, true>, id: string) => { const n = { ...m }; if (n[id]) delete n[id]; else n[id] = true; return n; };
 
