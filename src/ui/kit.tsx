@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Check, X } from 'lucide-react';
+import { Ship } from './Rocket.tsx';
 
 /* Стопка закрывающих функций: её использует системная кнопка «Назад» на Android */
 const backs: (() => void)[] = [];
@@ -76,15 +77,25 @@ export const Empty = ({ t, children }: { t: string; children?: ReactNode }) => <
 type Ask = { title: string; text: string; ok: string; danger?: boolean; res: (v: boolean) => void };
 let showToast: (t: string) => void = () => {}, showAsk: (a: Ask) => void = () => {};
 export const toast = (t: string) => showToast(t);
+let showParty: (sub: string) => void = () => {};
+/** Праздник закрытого дня */
+export const party = (sub: string) => showParty(sub);
 export const ask = (title: string, text: string, ok: string, danger = false) => new Promise<boolean>(res => showAsk({ title, text, ok, danger, res }));
 export function Overlays() {
   const [t, setT] = useState<{ t: string; k: number } | null>(null);
-  const [a, setA] = useState<Ask | null>(null);
+  const [a, setA] = useState<Ask | null>(null), [pt, setPt] = useState<string | null>(null);
+  showParty = setPt;
+  useEffect(() => { if (pt === null) return; const id = setTimeout(() => setPt(null), 3800); return () => clearTimeout(id); }, [pt]);
   showToast = x => setT({ t: x, k: Date.now() });
   showAsk = setA;
   useEffect(() => { if (!t) return; const id = setTimeout(() => setT(null), 3600); return () => clearTimeout(id); }, [t]);
   const end = (v: boolean) => { a?.res(v); setA(null); };
   return <>
+    {pt !== null && createPortal(<button className="party" onClick={() => setPt(null)} aria-label="Закрыть поздравление">
+      {Array.from({ length: 34 }, (_, i) => <i key={i} aria-hidden style={{ left: `${(i * 29.3) % 100}%`, background: ['#fff', '#8FB4FF', '#5B8CFF', '#FFB454'][i % 4], animationDelay: `${.5 + (i % 9) * .09}s`, rotate: `${i * 47}deg` }} />)}
+      <span className="lift"><Ship size={104} /></span>
+      <span className="stack center say" role="status"><b className="num" style={{ fontSize: 64, lineHeight: 1 }}>100%</b><span style={{ font: '700 21px/1.3 var(--head)' }}>День закрыт полностью</span><span className="mut">{pt}</span></span>
+    </button>, document.body)}
     {t && createPortal(<div className="toast" role="status" key={t.k}>{t.t}</div>, document.body)}
     {a && <Sheet title={a.title} onClose={() => end(false)}>
       <p className="mut">{a.text}</p>

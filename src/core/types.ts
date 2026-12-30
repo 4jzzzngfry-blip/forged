@@ -95,12 +95,16 @@ export interface Goal {
   createdAt: number;
 }
 
+/** Запись о тренировке: тяжесть от 1 до 5 и заметка */
+export interface DiaryEntry { t: string; e?: number; n?: string }
+
 export interface DayRecord {
   date: string;
   habits: Record<string, true>;
   sessions: Record<string, true>;
   tasks?: Task[];
   rest?: boolean;
+  diary?: Record<string, DiaryEntry>;
   note?: string;
   /** Снимок того, что было запланировано. Создаётся, когда день завершён */
   snap?: { h: string[]; s: { id: string; c: Category; t: string }[] };
@@ -118,6 +122,8 @@ export interface Settings {
   carryDismissed?: string;
   seenStage?: number;
   seenFinish?: boolean;
+  /** Понедельник недели, итоги которой уже показаны */
+  recap?: string;
 }
 
 export interface Meta {

@@ -138,6 +138,20 @@ textarea.inp { min-height: 110px; resize: none; line-height: 1.45; }
 details summary { cursor: pointer; list-style: none; min-height: 44px; display: flex; align-items: center; color: var(--sky); font-weight: 600; font-size: 14.5px; } details summary::-webkit-details-marker { display: none; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; } th, td { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--line); } th { color: var(--dim); font-weight: 550; } td:last-child, th:last-child { text-align: right; }
 
+/* «Сейчас», таймер и праздник закрытого дня */
+.now { border-color: rgba(120, 160, 255, .45); background: linear-gradient(165deg, rgba(47, 107, 255, .3), rgba(13, 26, 58, .85) 70%); }
+.beat { animation: beat 1.6s ease-in-out infinite; }
+.pill { position: fixed; z-index: 21; left: 50%; bottom: calc(var(--bot) + 88px); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; width: min(calc(100% - 36px), 420px); min-height: 50px; padding: 8px 18px; border-radius: 18px; background: linear-gradient(120deg, #2F6BFF, #1D49CC); border: 1px solid rgba(190, 210, 255, .4); box-shadow: 0 12px 34px rgba(0, 0, 0, .5); font-weight: 600; }
+.pill:active { transform: translateX(-50%) scale(.98); }
+.party { position: fixed; inset: 0; z-index: 80; overflow: hidden; display: grid; place-items: center; width: 100%; background: radial-gradient(80% 55% at 50% 50%, #2354E0, #060D22); animation: fade .25s; }
+.party .lift { position: absolute; left: 50%; bottom: -170px; margin-left: -52px; animation: lift 2.4s cubic-bezier(.5, 0, .6, 1) both; }
+.party .say { animation: pop .6s .75s var(--ease) both; padding: 24px; }
+.party > i { position: absolute; top: -20px; width: 8px; height: 15px; border-radius: 3px; animation: rain 2.6s cubic-bezier(.3, .3, .6, 1) both; }
+.still .party .lift, .still .party > i { display: none; }
+@keyframes beat { 50% { transform: scale(1.7); opacity: .6; } }
+@keyframes lift { to { transform: translateY(calc(-100dvh - 360px)); } }
+@keyframes pop { from { opacity: 0; transform: scale(.7); } }
+@keyframes rain { from { transform: translateY(-40px); opacity: 1; } to { transform: translateY(105dvh) rotate(540deg); opacity: .4; } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes up { from { translate: 0 40px; opacity: 0; } }
@@ -148,5 +162,5 @@ table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-
 @keyframes flame { from { transform: scale(1, .82); } to { transform: scale(.92, 1.14); } }
 @keyframes fall { from { transform: translateY(-60px); } to { transform: translateY(330px); } }
 .still *, .still { animation: none !important; transition: none !important; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .party .lift, .party > i { display: none; } *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (max-width: 345px) { .page { padding-inline: 12px; } .nav button { font-size: 10px; } }

@@ -1,20 +1,24 @@
 import { useState } from 'react';
-import { CalendarArrowUp, Flame, MoreVertical, Trash2 } from 'lucide-react';
+import { CalendarArrowUp, Flame, MoreVertical, NotebookPen, Trash2 } from 'lucide-react';
 import type { AppState, Habit, ScheduleItem, Task } from '../core/types.ts';
-import { actions, counted, dayStat, getSnap, habitStreak, habitsFor, itemsFor, tasksFor } from '../core/store.ts';
+import { actions, counted, dayStat, dayStreak, getSnap, habitStreak, habitsFor, itemsFor, tasksFor } from '../core/store.ts';
 import { addDays, dayNumber, daysWord, duration, fmtFull, fromMin, stageOf, toMin } from '../core/dates.ts';
 import { areaTitle, CATEGORY } from '../core/plan.ts';
-import { Check2, Field, Sheet, Toggle, toast } from '../ui/kit.tsx';
+import { Check2, Field, Sheet, Toggle, party, toast } from '../ui/kit.tsx';
 import { Ico } from '../ui/icons.tsx';
+import { DiarySheet, diaryText, lastTime } from './Diary.tsx';
 import { buzz } from '../platform/notify.ts';
 
 /** Поздравление, когда день закрыт полностью */
-function celebrate(date: string, act: () => void) {
+export function celebrate(date: string, act: () => void) {
   const before = dayStat(getSnap().state, date).pct;
   act();
   const after = dayStat(getSnap().state, date).pct;
   buzz(after === 100);
-  if (before < 100 && after === 100) toast('План дня выполнен полностью. Так и держи!');
+  if (before < 100 && after === 100) {
+    const { state, today } = getSnap(), n = dayStreak(state, today).cur;
+    party(date === today && n > 1 ? `${daysWord(n)} подряд. Так и держи!` : 'Каждое дело сделано. Так и держи!');
+  }
 }
 export const levelOf = (s: AppState, h: Habit, date: string) => h.levels?.[stageOf(Math.min(365, Math.max(1, dayNumber(s.meta.startDate, date)))) - 1] ?? h.note ?? '';
 
@@ -62,16 +66,25 @@ export function TaskSheet({ date, now, t, onClose }: { date: string; now: string
   );
 }
 
+/** Тренировка отмечена — предлагаем записать, как прошло; ещё нет — напоминаем прошлый результат */
+export function DiaryLine({ s, id, title, date, on }: { s: AppState; id: string; title: string; date: string; on: boolean }) {
+  const [open, setOpen] = useState(false);
+  const d = s.days[date]?.diary?.[id], text = d && diaryText(d), prev = !on && !text ? lastTime(s, title, date) : undefined;
+  if (!on && !text) return prev ? <p className="dim xs break" style={{ flexBasis: '100%' }}>Прошлый раз: {diaryText(prev)}</p> : null;
+  return <><button className="link break" style={{ flexBasis: '100%', minHeight: 36, fontSize: 14 }} aria-label={text ? `Изменить запись: ${title}` : `Как прошло: ${title}`} onClick={() => setOpen(true)}><NotebookPen size={16} style={{ flex: 'none' }} />{text || 'Как прошло?'}</button>{open && <DiarySheet s={s} id={id} title={title} date={date} onClose={() => setOpen(false)} />}</>;
+}
+
 export function ItemRow({ s, x, date, onEdit }: { s: AppState; x: ScheduleItem; date: string; onEdit?: () => void }) {
   const on = !!s.days[date]?.sessions[x.id];
   return (
-    <div className={`item ${on ? 'done' : ''}`}>
+    <div className={`item ${on ? 'done' : ''}`} style={x.category === 'workout' ? { flexWrap: 'wrap' } : undefined}>
       <button className="row body tap" onClick={onEdit} disabled={!onEdit}>
         <span style={{ width: 50, flex: 'none' }}><b className="num" style={{ fontSize: 14 }}>{x.start}</b><span className="dim xs" style={{ display: 'block' }}>{x.category === 'reminder' ? '' : fromMin(toMin(x.start) + x.duration)}</span></span>
         <span style={{ width: 4, alignSelf: 'stretch', borderRadius: 4, background: `var(--${x.category})`, flex: 'none' }} />
         <span className="body"><span className="ttl" style={{ display: 'block' }}>{x.title}</span><span className="tag">{CATEGORY[x.category]}{x.category !== 'reminder' && ` · ${duration(x.duration)}`}</span>{x.note && <span className="dim xs break" style={{ display: 'block', marginTop: 3 }}>{x.note}</span>}</span>
       </button>
       {counted(x) && <Check2 on={on} label={`Отметить занятие: ${x.title}`} onClick={() => celebrate(date, () => actions.toggleSession(x.id, date))} />}
+      {counted(x) && x.category === 'workout' && <DiaryLine s={s} id={x.id} title={x.title} date={date} on={on} />}
     </div>
   );
 }
@@ -92,7 +105,7 @@ export function DaySheet({ s, date, now, onClose }: { s: AppState; date: string;
       <div className="row between"><h3>Задачи</h3><button className="link" onClick={() => setAdd(true)}>Добавить</button></div>
       <div className="stack">{tasks.map(t => future ? <div className="item" key={t.id}><span className="body"><span className="ttl">{t.title}</span><br /><span className="tag">{areaTitle(t.area)}</span></span></div> : <TaskRow key={t.id} t={t} date={date} now={now} />)}{!tasks.length && <p className="dim sm">Задач нет.</p>}</div>
       {(r?.snap ? past.length : items.length) > 0 && <><h3>Занятия</h3><div className="stack">{r?.snap
-        ? past.map(x => <div key={x.id} className={`item ${r.sessions[x.id] ? 'done' : ''}`}><span className="dot" style={{ background: `var(--${x.c})` }} /><span className="body ttl">{x.t}</span><Check2 on={!!r.sessions[x.id]} label={`Отметить занятие: ${x.t}`} onClick={() => actions.toggleSession(x.id, date)} /></div>)
+        ? past.map(x => <div key={x.id} className={`item ${r.sessions[x.id] ? 'done' : ''}`} style={{ flexWrap: 'wrap' }}><span className="dot" style={{ background: `var(--${x.c})` }} /><span className="body ttl">{x.t}</span><Check2 on={!!r.sessions[x.id]} label={`Отметить занятие: ${x.t}`} onClick={() => actions.toggleSession(x.id, date)} />{x.c === 'workout' && <DiaryLine s={s} id={x.id} title={x.t} date={date} on={!!r.sessions[x.id]} />}</div>)
         : items.map(x => future ? <div key={x.id} className="item"><b className="num" style={{ fontSize: 14 }}>{x.start}</b><span className="dot" style={{ background: `var(--${x.category})` }} /><span className="body ttl">{x.title}</span></div> : <ItemRow key={x.id} s={s} x={x} date={date} />)}</div></>}
       <Field label="Заметка дня"><textarea className="inp" value={note} maxLength={1000} placeholder="Мысли, выводы, благодарности" onChange={e => setNote(e.target.value)} onBlur={() => note !== (r?.note ?? '') && actions.note(date, note)} /></Field>
       {add && <TaskSheet date={date} now={now} onClose={() => setAdd(false)} />}

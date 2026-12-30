@@ -5,6 +5,7 @@ import { actions, getSnap, tick, useApp } from './core/store.ts';
 import { dayNumber, fmt, stageOf } from './core/dates.ts';
 import { STAGES } from './data/areas.ts';
 import { Overlays, Sheet, goBack, toast } from './ui/kit.tsx';
+import { TimerHost } from './ui/Timer.tsx';
 import { Building, Welcome } from './screens/Welcome.tsx';
 import { Survey } from './screens/Survey.tsx';
 import { Home } from './screens/Home.tsx';
@@ -68,7 +69,7 @@ export function App() {
       {(s.meta.settings.seenStage ?? 1) < st && <NewStage no={st} />}
     </div>;
   }
-  return <><div className="glow" />{error && <div role="alert" style={{ background: '#7A1F2B', padding: 'calc(var(--top) + 10px) 18px 10px', fontSize: 14, fontWeight: 600 }}>{error}</div>}{body}<Overlays /></>;
+  return <><div className="glow" />{error && <div role="alert" style={{ background: '#7A1F2B', padding: 'calc(var(--top) + 10px) 18px 10px', fontSize: 14, fontWeight: 600 }}>{error}</div>}{body}{s.meta.onboarded && !s.draft && !building && <TimerHost />}<Overlays /></>;
 }
 
 function NewStage({ no }: { no: 1 | 2 | 3 | 4 }) {

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { AppState, DayRecord, Habit, LogEntry, Meta, PlanParams, ScheduleItem, Settings, Task } from './types.ts';
+import type { AppState, DayRecord, DiaryEntry, Habit, LogEntry, Meta, PlanParams, ScheduleItem, Settings, Task } from './types.ts';
 import { loadAll, saveDiff } from './db.ts';
 import type { SlotsValue } from './slots.ts';
 import { TOTAL_DAYS, addDays, dayNumber, diffDays, endDate, stageOf, todayIso, weekday } from './dates.ts';
@@ -216,6 +216,7 @@ export const actions = {
   toggleHabit: (id: string, date: string) => update(s => withDay(s, date, d => ({ ...d, habits: flip(d.habits, id) }))),
   toggleSession: (id: string, date: string) => update(s => withDay(s, date, d => ({ ...d, sessions: flip(d.sessions, id) }))),
   rest: (date: string, rest: boolean) => update(s => withDay(s, date, d => ({ ...d, rest }))),
+  diary: (date: string, id: string, x: DiaryEntry) => update(s => withDay(s, date, d => ({ ...d, diary: { ...d.diary, [id]: x } }))),
   note: (date: string, note: string) => update(s => withDay(s, date, d => ({ ...d, note }))),
 
   toggleTask: (id: string, date: string) => update(s => withDay(s, date, d => ({ ...d, tasks: tasksFor(s, date).map(t => t.id === id ? { ...t, done: !t.done, doneAt: t.done ? undefined : Date.now() } : t) }))),
@@ -319,11 +320,12 @@ function applyPlan(s0: AppState, params: PlanParams): AppState {
   const r = s.days[today];
   let days = s.days;
   if (r) {
-    const sessions: Record<string, true> = {};
-    for (const id in r.sessions) {
+    const sessions: Record<string, true> = {}, diary: NonNullable<DayRecord['diary']> = {};
+    for (const id of new Set([...Object.keys(r.sessions), ...Object.keys(r.diary ?? {})])) {
       const old = s.schedule.find(x => x.id === id);
       const now = schedule.find(x => x.id === id) ?? schedule.find(x => x.title === old?.title && x.stage === old?.stage && x.days?.includes(weekday(today)));
-      if (now) sessions[now.id] = true;
+      if (now && r.sessions[id]) sessions[now.id] = true;
+      if (r.diary?.[id]) diary[now?.id ?? id] = r.diary[id];
     }
     let tasks = r.tasks;
     if (tasks) {
@@ -333,7 +335,7 @@ function applyPlan(s0: AppState, params: PlanParams): AppState {
       const fresh = generateTasks(plan, start, today).filter(t => !titles.has(t.title));
       tasks = [...kept, ...fresh.slice(0, Math.max(0, fresh.length - got))];
     }
-    days = { ...s.days, [today]: { ...r, sessions, tasks } };
+    days = { ...s.days, [today]: { ...r, sessions, tasks, ...(r.diary ? { diary } : {}) } };
   }
   return { ...s, plan, habits, schedule, days };
 }

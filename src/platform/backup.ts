@@ -27,10 +27,11 @@ export function parseBackup(text: string): AppState {
   return { ...d, draft: null, meta: { ...d.meta, settings: { ...defaultSettings, ...d.meta.settings } } };
 }
 
+const base64 = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
 /** Отдаёт файл пользователю. false — пользователь отменил отправку */
-export async function deliver(name: string, text: string, mime: string): Promise<boolean> {
+export async function deliver(name: string, text: string | Blob, mime: string): Promise<boolean> {
   if (native) {
-    const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
+    const { uri } = await Filesystem.writeFile(typeof text === 'string' ? { path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 } : { path: name, data: await base64(text), directory: Directory.Cache });
     try { await Share.share({ title: name, files: [uri], dialogTitle: 'Куда сохранить файл' }); return true; }
     catch (e: any) { if (/cancel/i.test(String(e?.message))) return false; throw e; }
   }

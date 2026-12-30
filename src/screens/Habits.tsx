@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Flame, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Play, Flame, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { startTimer } from '../ui/Timer.tsx';
 import type { Habit } from '../core/types.ts';
 import { actions, getSnap, habitOn, habitStreak, habitsFor, useApp } from '../core/store.ts';
 import { MONTHS, WD, addDays, dayNumber, daysText, fmt, parse, stageOf, todayIso, weekStart, weekday } from '../core/dates.ts';
@@ -45,12 +46,14 @@ export function HabitDetail({ id, onClose }: { id: string; onClose: () => void }
   const h = s.habits.find(x => x.id === id);
   if (!h) return null;
   const st = habitStreak(s, h, today);
+  const mins = Number(/(\d+)(?:–\d+)? мин/.exec(levelOf(s, h, today))?.[1] ?? 0);
   const first = `${month}-01`, lead = weekday(first), y = parse(first);
   const len = new Date(y.getFullYear(), y.getMonth() + 1, 0).getDate();
   const shift = (k: number) => { const d = new Date(y.getFullYear(), y.getMonth() + k, 1, 12); setMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); };
   return (
     <Full title="Привычка" onClose={onClose} right={!h.archivedOn && <button className="ib" aria-label="Изменить привычку" onClick={() => setEdit(true)}><Pencil size={19} /></button>}>
       <section className="card hero row"><span className="ico" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}><Ico n={h.icon} /></span><div className="grow"><h2 className="break">{h.title}</h2><p className="sm break">{h.from > today ? `Начнётся ${fmt(h.from)}` : levelOf(s, h, today)}</p></div></section>
+      {mins > 0 && habitOn(h, today) && !s.days[today]?.habits[h.id] && <button className="btn" onClick={() => startTimer({ title: h.title, date: today, kind: 'habit', id: h.id }, mins)}><Play size={19} />Запустить таймер, {mins} мин</button>}
       <div className="stats">
         <div className="card"><div className="num">{st.cur}</div><div className="mut sm">текущая серия, дней</div></div>
         <div className="card"><div className="num">{st.best}</div><div className="mut sm">лучшая серия, дней</div></div>

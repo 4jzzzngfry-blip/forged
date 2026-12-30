@@ -4,6 +4,7 @@ import type { PlanParams, Stage } from '../core/types.ts';
 import { actions, rangeStat, useApp } from '../core/store.ts';
 import { addDays, dayNumber, daysText, duration, fmt, stageOf } from '../core/dates.ts';
 import { slotsOk, type SlotsValue } from '../core/slots.ts';
+import { Flight } from '../ui/Rocket.tsx';
 import { SlotsEditor } from '../ui/Slots.tsx';
 import { areaTitle, trainingLimits, uid } from '../core/plan.ts';
 import { AREAS } from '../data/areas.ts';
@@ -28,7 +29,7 @@ export function PlanView({ onClose }: { onClose: () => void }) {
       <section className="card hero stack">
         <div className="sm" style={{ opacity: .85 }}>Этап {st.no} · {fmt(from)} – {fmt(to, true)}</div>
         <h1 style={{ fontSize: 23 }}>{st.title}</h1><p className="sm">{st.focus}</p>
-        <Bar v={passed} />
+        <Flight day={Math.max(1, n)} /><Bar v={passed} />
       </section>
       <section className="stack"><div className="row between"><h2>Цели этапа</h2><button className="link" onClick={() => setEdit({ kind: 'goal', title: '' })}><Plus size={18} />Добавить</button></div>
         {st.goals.map(g => <div className={`item ${g.done ? 'done' : ''}`} key={g.id}><Check2 sq on={g.done} label={`Отметить цель этапа: ${g.title}`} onClick={() => actions.stage(st.no, x => ({ ...x, goals: x.goals.map(y => y.id === g.id ? { ...y, done: !y.done, doneAt: y.done ? undefined : Date.now() } : y) }), g.done ? undefined : `Цель этапа ${st.no} выполнена: ${g.title}`)} /><span className="body ttl">{g.title}</span><button className="ib plain" style={{ margin: '-6px -8px' }} aria-label={`Изменить цель: ${g.title}`} onClick={() => setEdit({ kind: 'goal', id: g.id, title: g.title })}><Pencil size={17} /></button></div>)}
