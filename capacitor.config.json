@@ -1,0 +1,11 @@
+{
+  "appId": "app.forged.year",
+  "appName": "FORGED",
+  "webDir": "dist",
+  "backgroundColor": "#060D22",
+  "android": { "backgroundColor": "#060D22" },
+  "plugins": {
+    "SystemBars": { "style": "DARK", "insetsHandling": "css" },
+    "LocalNotifications": { "smallIcon": "ic_stat_forged", "iconColor": "#2F6BFF" }
+  }
+}

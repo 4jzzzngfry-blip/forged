@@ -1,0 +1,6 @@
+node_modules
+dist
+.DS_Store
+# Ключ подписи Android: храни отдельно, не публикуй
+*.keystore
+key.properties
