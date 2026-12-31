@@ -32,10 +32,12 @@ export class Reader {
       // Рука висит: это не удар, ждём возвращения в стойку
       a.low = py > 1.25 ? a.low || f.t : 0;
       if (a.low && f.t - a.low > 300) { a.armed = false; a.high = 0; a.hist = []; this.ext[h] = 0; continue; }
-      const H = a.hist, l = H[H.length - 1], still = l && Math.hypot(px - l.x, py - l.y) + Math.abs(pz - l.z) * .5 < .1;
+      // Скорость считаем по времени, а не по кадрам: иначе при 60 кадрах в секунду быстрый удар кажется неподвижным
+      const H = a.hist, prev = H[H.length - 1], l = H.filter(q => f.t - q.t >= 30).at(-1) ?? prev, gap = l ? Math.max(1, f.t - l.t) : 36, still = l && Math.hypot(px - l.x, py - l.y) + Math.abs(pz - l.z) * .5 < .1 * clamp(gap / 36, .3, 1), per = (k: number) => 1 - (1 - k) ** (prev ? clamp((f.t - prev.t) / 36, .1, 1.5) : 1);
       if (!a.high) { a.high = f.t; a.hx = px; a.hy = py; a.hz = pz; a.hd = pe; }
       const d = Math.hypot(px - a.hx, (py - a.hy) * (py > a.hy ? .45 : .8), (pz - a.hz) * .8, Math.max(0, a.hd - pe) * 1.1);
-      const slow = still ? .16 : .02; if (d < .55 || still) { a.hx += (px - a.hx) * slow; a.hy += (py - a.hy) * slow; a.hz += (pz - a.hz) * slow; a.hd += (pe - a.hd) * slow; }
+      // Вытянутый кулак ещё не новая стойка: иначе возврат руки засчитается вторым ударом
+      const rest = still && (d < .4 || f.t - a.at > 700), slow = per(rest ? .16 : .02); if (d < .55 || rest) { a.hx += (px - a.hx) * slow; a.hy += (py - a.hy) * slow; a.hz += (pz - a.hz) * slow; a.hd += (pe - a.hd) * slow; }
       H.push({ t: f.t, x: px, y: py, z: pz, d, ext, seen: p[W].v > .2 }); while (H[0].t < f.t - 380) H.shift(); a.d = d; this.ext[h] = clamp((d - .12) / .75, 0, 1);
       const lo = H.reduce((m, q) => q.t > f.t - 235 && q.d <= m.d ? q : m, H[H.length - 1]), dip = H.reduce((m, q) => q.y >= m.y ? q : m, H[H.length - 1]), rise = dip.y - py, rv = rise / (Math.max(16, f.t - dip.t) / 1000), dt = Math.max(16, f.t - lo.t) / 1000, go = d - lo.d, v = go / dt, dx = px - lo.x, dy = py - lo.y, dz = pz - lo.z, de = lo.ext;
       // Обе руки разом пошли вверх или вниз: это стойка, а не удар

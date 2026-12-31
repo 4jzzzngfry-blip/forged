@@ -13,6 +13,7 @@ import type { Ring } from './ring.ts';
 import { RIVAL, SPORTS, STAND, TIERS, better, medal, motion, show as score, sportOf, type SportId } from './sports.ts';
 import { day, level, save, store, streak } from './save.ts';
 import { say, sfx, unlock } from './sound.ts';
+import { studio } from './studio.ts';
 
 document.body.insertAdjacentHTML('afterbegin', '<div class="glow"></div>');
 const app = document.getElementById('app')!; app.className = 'app';
@@ -114,7 +115,7 @@ async function ready(title = 'Готовлю ринг', back = home): Promise<bo
     wake(true); return true;
   } catch (e) {
     const n = (e as Error).name; closeCamera();
-    const [h, p] = n === 'NotAllowedError' ? ['Нет доступа к камере', 'Разреши камеру: закрой Арену, открой снова и нажми «Разрешить». Если вопроса нет, открой Настройки → Приложения → Safari → Камера и выбери «Спросить» или «Разрешить».'] : n === 'NotFoundError' || n === 'NotReadableError' ? ['Камера недоступна', 'Закрой другие приложения с камерой и попробуй ещё раз.'] : ['Не загрузилось', 'Для первого запуска нужен интернет. Проверь связь и попробуй ещё раз.'];
+    const [h, p] = n === 'NotAllowedError' ? ['Нет доступа к камере', 'Разреши камеру: закрой приложение, открой снова и нажми «Разрешить». Если вопроса нет, открой Настройки → Приложения → Safari → Камера и выбери «Спросить» или «Разрешить».'] : n === 'NotFoundError' || n === 'NotReadableError' ? ['Камера недоступна', 'Закрой другие приложения с камерой и попробуй ещё раз.'] : ['Не загрузилось', 'Для первого запуска нужен интернет. Проверь связь и попробуй ещё раз.'];
     app.innerHTML = `<main class="page mid"><h1>${h}</h1><p class="mut">${p}</p><button class="btn" id="again">Ещё раз</button><button class="btn ghost" id="back">Назад</button></main>`;
     on('#again', () => location.reload()); on('#back', back);
     return false;
@@ -392,6 +393,7 @@ function body() {
 }
 const SHOW: Record<Tab, () => void> = { fight: home, sport: sports, train, body, progress };
 
-document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !app.querySelector('.stage')) return; wake(true); if (cameraLive()) video.play().catch(() => {}); else openCamera().catch(() => home()); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !app.querySelector('.stage')) return; wake(true); if (cameraLive()) video.play().catch(() => {}); else openCamera().catch(() => location.reload()); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(() => {});
-home();
+const st = studio({ app, stop, run, ready, paint, posed, wake, games: home });
+st.open(location.hash);

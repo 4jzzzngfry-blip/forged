@@ -35,11 +35,11 @@ const shot = async (p, n, full) => {
 };
 const btn = (p, n, exact = true) => p.getByRole('button', { name: n, exact });
 const close = p => p.locator('[role=dialog]').last().getByRole('button', { name: /^(Закрыть|Назад)$/ }).first().click();
-const tab = (p, n) => p.locator('.nav').getByRole('button', { name: n }).click();
+const tab = async (p, n) => { const part = { 'Главная': 'Сегодня', 'Привычки': 'Привычки', 'Расписание': 'Расписание' }[n]; await p.locator('.nav').getByRole('button', { name: part ? 'Мой день' : n }).click(); if (part) await p.locator('.parts').getByRole('button', { name: part }).click(); };
 const db = p => p.evaluate(() => new Promise(r => { const q = indexedDB.open('forged'); q.onsuccess = () => { const t = q.result.transaction(['kv', 'days']), o = {}; for (const k of ['meta', 'habits', 'schedule', 'goals', 'plan', 'log']) t.objectStore('kv').get(k).onsuccess = e => o[k] = e.target.result; t.objectStore('days').getAll().onsuccess = e => o.days = e.target.result; t.oncomplete = () => { q.result.close(); r(o); }; }; }));
 
 let { c, p } = await launch('2026-12-31T00:58:00+03:00');
-await p.goto(URL_); await p.getByText('Твоя новая версия начинается 4 января.').waitFor(); await p.getByText('3 января 2028').waitFor(); await shot(p, 's1-welcome', true);
+await p.goto(URL_ + '#day'); await p.getByText('Твоя новая версия начинается 4 января.').waitFor(); await p.getByText('3 января 2028').waitFor(); await shot(p, 's1-welcome', true);
 await p.getByRole('tab', { name: 'Сегодня' }).click(); await p.getByText('30 декабря 2027').waitFor(); await p.getByRole('tab', { name: 'Другая дата' }).click(); await p.locator('input[type=date]').fill('2027-01-10'); await p.getByText('9 января 2028').waitFor();
 await p.locator('input[type=date]').fill('2027-01-01'); await p.getByText('31 декабря 2027').waitFor(); ok('Старт: 4 января предложено само, даты можно менять');
 await btn(p, 'НАЧАТЬ МОЮ ТРАНСФОРМАЦИЮ').click(); await btn(p, 'Хочу ответить подробно').click();
@@ -67,7 +67,7 @@ assert.deepEqual(w.map(x => [x.title, x.start, x.duration, x.days.join('')]), [[
 assert.equal(d.meta.startDate, '2027-01-01'); assert.ok(d.habits.every(h => h.from >= '2027-01-01')); assert.ok(d.schedule.some(x => x.fixed && x.title.startsWith('Репетитор')));
 ok('31 декабря: обратный отсчёт, план готов, все вкладки открываются');
 await c.close();
-({ c, p } = await launch('2026-12-31T23:59:50+03:00')); await p.goto(URL_); await p.getByText('До старта').waitFor(); await p.clock.runFor(40000);
+({ c, p } = await launch('2026-12-31T23:59:50+03:00')); await p.goto(URL_ + '#day'); await p.getByText('До старта').waitFor(); await p.clock.runFor(40000);
 await p.waitForFunction(() => document.querySelector('.hero .num')?.textContent.startsWith('1/')); await shot(p, 's7-day1', true); ok('Полночь 1 января: день 1 начался сам');
 await tab(p, 'Расписание'); for (const x of ['Зал', 'Бокс']) await p.getByRole('checkbox', { name: `Отметить занятие: ${x}` }).click(); ok('В первый день видны обе тренировки, каждая отмечается отдельно');
 await tab(p, 'Профиль'); await p.locator('.item', { hasText: 'Изменить план' }).first().click(); await btn(p, 'Удалить: Бег').click(); await p.getByLabel('Расскажи своими словами').fill('плавание вс 10:00'); await btn(p, 'Разложить по расписанию').click(); await shot(p, 's8-tune', true);

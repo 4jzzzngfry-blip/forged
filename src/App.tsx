@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, ChartNoAxesColumnIncreasing, House, Repeat, UserRound } from 'lucide-react';
+import { CalendarDays, ChartNoAxesColumnIncreasing, PersonStanding, UserRound } from 'lucide-react';
 import { App as Cap } from '@capacitor/app';
 import { actions, getSnap, tick, useApp } from './core/store.ts';
 import { dayNumber, fmt, stageOf } from './core/dates.ts';
@@ -9,6 +9,7 @@ import { TimerHost } from './ui/Timer.tsx';
 import { Building, Welcome } from './screens/Welcome.tsx';
 import { Survey } from './screens/Survey.tsx';
 import { Home } from './screens/Home.tsx';
+import { Coach } from './screens/Coach.tsx';
 import { Habits } from './screens/Habits.tsx';
 import { Schedule } from './screens/Schedule.tsx';
 import { Progress } from './screens/Progress.tsx';
@@ -17,12 +18,15 @@ import { PlanView } from './screens/Plan.tsx';
 import { autoBackup, native } from './platform/backup.ts';
 import { askPermission, syncNotifications, webReminders } from './platform/notify.ts';
 
-const TABS = [['home', 'Главная', House], ['habits', 'Привычки', Repeat], ['schedule', 'Расписание', CalendarDays], ['progress', 'Прогресс', ChartNoAxesColumnIncreasing], ['profile', 'Профиль', UserRound]] as const;
+const TABS = [['home', 'Тренер', PersonStanding], ['day', 'Мой день', CalendarDays], ['progress', 'Прогресс', ChartNoAxesColumnIncreasing], ['profile', 'Профиль', UserRound]] as const;
 type Tab = typeof TABS[number][0];
+/** Адрес с #day сразу открывает «Мой день» */
+const START: Tab = location.hash === '#day' ? 'day' : 'home';
+const PARTS = [['today', 'Сегодня'], ['habits', 'Привычки'], ['schedule', 'Расписание']] as const;
 
 export function App() {
   const { state: s, today, ready, error } = useApp();
-  const [tab, setTab] = useState<Tab>('home'), [plan, setPlan] = useState(false), [building, setBuilding] = useState(false);
+  const [tab, setTab] = useState<Tab>(START), [part, setPart] = useState<typeof PARTS[number][0]>('today'), [plan, setPlan] = useState(false), [building, setBuilding] = useState(false);
 
   useEffect(() => {
     const wake = () => { if (document.visibilityState === 'visible') { tick(); autoBackup(); syncNotifications(); } };
@@ -38,7 +42,7 @@ export function App() {
   }, []);
   useEffect(() => { if (ready) syncNotifications(); }, [ready, s.schedule, s.habits, s.days, s.meta.settings, s.meta.startDate, today]);
   useEffect(() => { if (ready && s.meta.onboarded) autoBackup(); }, [ready, today, s.meta.onboarded]);
-  useEffect(() => { window.scrollTo(0, 0); }, [tab, s.meta.onboarded]);
+  useEffect(() => { window.scrollTo(0, 0); }, [tab, part, s.meta.onboarded]);
 
   if (!ready) return <div className="glow" />;
   const cls = s.meta.settings.motion ? '' : 'still';
@@ -47,7 +51,7 @@ export function App() {
   const finish = () => {
     const first = !s.meta.onboarded;
     actions.finishSurvey();
-    setBuilding(false); setTab('home'); setPlan(true);
+    setBuilding(false); setTab(START); setPlan(true);
     toast(first ? getSnap().state.meta.startDate > today ? `План готов. Старт ${fmt(getSnap().state.meta.startDate)}!` : 'План готов. Это твой первый день!' : 'План обновлён');
     if (first && native) askPermission().then(ok => ok && actions.settings({ notifications: true }));
   };
@@ -59,9 +63,8 @@ export function App() {
   else {
     const st = stageOf(Math.min(365, dayNumber(s.meta.startDate, today)));
     body = <div className="app">
-      {tab === 'home' && <Home openPlan={() => setPlan(true)} />}
-      {tab === 'habits' && <Habits />}
-      {tab === 'schedule' && <Schedule />}
+      {tab === 'home' && <Coach openDay={() => { setPart('today'); setTab('day'); }} />}
+      {tab === 'day' && <><div className="parts" aria-label="Мой день">{PARTS.map(([id, t]) => <button key={id} className={part === id ? 'on' : ''} aria-pressed={part === id} onClick={() => setPart(id)}>{t}</button>)}</div>{part === 'today' ? <Home openPlan={() => setPlan(true)} /> : part === 'habits' ? <Habits /> : <Schedule />}</>}
       {tab === 'progress' && <Progress />}
       {tab === 'profile' && <Profile />}
       <nav className="nav" aria-label="Разделы">{TABS.map(([id, t, I]) => <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}><I size={21} strokeWidth={2.2} />{t}</button>)}</nav>

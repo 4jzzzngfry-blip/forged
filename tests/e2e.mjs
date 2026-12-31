@@ -35,11 +35,11 @@ const shot = async (p, n, full) => {
 };
 const btn = (p, n, exact = true) => p.getByRole('button', { name: n, exact });
 const close = p => p.locator('[role=dialog]').last().getByRole('button', { name: /^(Закрыть|Назад)$/ }).first().click();
-const tab = (p, n) => p.locator('.nav').getByRole('button', { name: n }).click();
+const tab = async (p, n) => { const part = { 'Главная': 'Сегодня', 'Привычки': 'Привычки', 'Расписание': 'Расписание' }[n]; await p.locator('.nav').getByRole('button', { name: part ? 'Мой день' : n }).click(); if (part) await p.locator('.parts').getByRole('button', { name: part }).click(); };
 const db = p => p.evaluate(() => new Promise(r => { const q = indexedDB.open('forged'); q.onsuccess = () => { const t = q.result.transaction(['kv', 'days']), o = {}; for (const k of ['meta', 'habits', 'schedule', 'goals', 'plan', 'log']) t.objectStore('kv').get(k).onsuccess = e => o[k] = e.target.result; t.objectStore('days').getAll().onsuccess = e => o.days = e.target.result; t.oncomplete = () => { q.result.close(); r(o); }; }; }));
 
 let { c, p } = await launch('2027-01-04T09:00:00+03:00');
-await p.goto(URL_);
+await p.goto(URL_ + '#day');
 await p.getByText('Мы создали для тебя план').waitFor();
 await p.getByText('3 января 2028').waitFor();
 await shot(p, '01-welcome', true);
@@ -134,7 +134,7 @@ ok('Резервная копия и таблица созданы');
 // Полный перезапуск, сервер выключен = нет интернета, прошло 10 дней
 await new Promise(r => { srv.closeAllConnections(); srv.close(r); });
 ({ c, p } = await launch('2027-01-14T18:30:00+03:00'));
-await p.goto(URL_); await p.getByText('Саша').first().waitFor(); await p.getByText('С возвращением!').waitFor(); await shot(p, '16-return');
+await p.goto(URL_ + '#day'); await p.getByText('Саша').first().waitFor(); await p.getByText('С возвращением!').waitFor(); await shot(p, '16-return');
 assert.ok((await p.locator('.hero .num').first().textContent()).startsWith('11'));
 e = await db(p); assert.equal(Object.keys(day1(e).habits).length, Object.keys(day1(d).habits).length); assert.equal(e.days.filter(x => x.snap).length, 10);
 ok('Перезапуск без интернета через 10 дней: данные на месте, день 11, прогресс не обнулён');
@@ -142,9 +142,9 @@ ok('Перезапуск без интернета через 10 дней: да�
 await p.evaluate(() => scrollTo(0, 0)); await p.clock.setFixedTime(new Date('2027-01-15T00:00:05+03:00')); await p.clock.runFor(16000);
 await p.waitForFunction(() => document.querySelector('.hero .num').textContent.startsWith('12')); ok('Полночь: день переключился сам, без перезапуска');
 await c.close();
-({ c, p } = await launch('2027-02-03T10:00:00+03:00')); await p.goto(URL_); await p.getByText('Этап 2 начинается').waitFor(); await shot(p, '17-stage'); await btn(p, 'Продолжить путь').click(); ok('Переход на этап 2 на 31-й день');
+({ c, p } = await launch('2027-02-03T10:00:00+03:00')); await p.goto(URL_ + '#day'); await p.getByText('Этап 2 начинается').waitFor(); await shot(p, '17-stage'); await btn(p, 'Продолжить путь').click(); ok('Переход на этап 2 на 31-й день');
 await c.close();
-({ c, p } = await launch('2028-01-04T10:00:00+03:00')); await p.goto(URL_); await btn(p, 'Продолжить путь').click(); await p.getByText('Год пройден').waitFor(); await shot(p, '18-finish');
+({ c, p } = await launch('2028-01-04T10:00:00+03:00')); await p.goto(URL_ + '#day'); await btn(p, 'Продолжить путь').click(); await p.getByText('Год пройден').waitFor(); await shot(p, '18-finish');
 for (const x of ['Привычки', 'Расписание', 'Прогресс', 'Профиль', 'Главная']) { await tab(p, x); await shot(p, `fin-${x}`); }
 await btn(p, 'Начать новые 365 дней').click(); await btn(p, 'Начать новый год').click(); await p.waitForFunction(() => document.querySelector('.hero .num')?.textContent.startsWith('1/')); ok('Финиш на 366-й день и новый круг');
 
@@ -158,7 +158,7 @@ await c.close();
 
 // Повторная анкета
 ({ c, p } = await launch('2027-01-20T10:00:00+03:00'));
-await p.goto(URL_); await tab(p, 'Профиль'); await row('Пройти анкету заново'); await btn(p, 'Начать').click();
+await p.goto(URL_ + '#day'); await tab(p, 'Профиль'); await row('Пройти анкету заново'); await btn(p, 'Начать').click();
 for (let i = 0; i < 60 && await p.locator('.survey').count(); i++) await p.locator('.survey .foot button').last().click();
 await p.clock.runFor(4000); await p.getByText('Цели этапа').first().waitFor(); await p.waitForTimeout(300); e = await db(p);
 assert.deepEqual(day1(e).habits, day1(d).habits); assert.equal(e.meta.startDate, '2027-01-04'); ok('Повторная анкета обновляет план и сохраняет историю');

@@ -36,11 +36,11 @@ const shot = async (p, n, full) => {
 };
 const btn = (p, n, exact = true) => p.getByRole('button', { name: n, exact });
 const close = p => p.locator('[role=dialog]').last().getByRole('button', { name: /^(Закрыть|Назад)$/ }).first().click();
-const tab = (p, n) => p.locator('.nav').getByRole('button', { name: n }).click();
+const tab = async (p, n) => { const part = { 'Главная': 'Сегодня', 'Привычки': 'Привычки', 'Расписание': 'Расписание' }[n]; await p.locator('.nav').getByRole('button', { name: part ? 'Мой день' : n }).click(); if (part) await p.locator('.parts').getByRole('button', { name: part }).click(); };
 const db = p => p.evaluate(() => new Promise(r => { const q = indexedDB.open('forged'); q.onsuccess = () => { const t = q.result.transaction(['kv', 'days']), o = {}; for (const k of ['meta', 'habits', 'schedule', 'goals', 'plan', 'log']) t.objectStore('kv').get(k).onsuccess = e => o[k] = e.target.result; t.objectStore('days').getAll().onsuccess = e => o.days = e.target.result; t.oncomplete = () => { q.result.close(); r(o); }; }; }));
 
 let { c, p } = await launch('2026-12-31T12:00:00+03:00');
-await p.goto(URL_); await btn(p, 'НАЧАТЬ МОЮ ТРАНСФОРМАЦИЮ').click();
+await p.goto(URL_ + '#day'); await btn(p, 'НАЧАТЬ МОЮ ТРАНСФОРМАЦИЮ').click();
 const s = p.locator('.survey'), next = s.locator('.foot button').last(), title = t => s.getByRole('heading', { name: t }).waitFor(), opt = t => s.locator('.opt', { hasText: t }).first().click();
 const move = async () => { await p.waitForTimeout(60); await p.clock.runFor(400); };
 await title('Что хочешь прокачать за год?'); assert.ok(await next.isDisabled()); assert.equal(await s.locator('input, textarea').count(), 0, 'полей для текста нет');
@@ -52,7 +52,7 @@ await title('Как у тебя со спортом?'); await opt('Да, рег�
 await title('Какой спорт'); await opt('Единоборства'); await opt('Тренажёрный зал'); await next.click(); await title('Когда тренировки?');
 const box = s.getByRole('region', { name: 'Единоборства' }), gym = s.getByRole('region', { name: 'Тренажёрный зал' });
 for (const d of ['Пн', 'Ср', 'Пт']) await btn(box, d).click(); await btn(box, '08:00').click(); await btn(box, '1 ч 30 мин').click(); await box.getByText('тренировок: 2').waitFor(); await s.getByText('попадает на учёбу').waitFor(); await btn(gym, 'Сб').click(); await btn(gym, '12:00').click(); await btn(gym, '18:00').click(); await shot(p, 'q4-train', true);
-await btn(s, 'Назад').click(); await opt('Тренажёрный зал'); await next.click(); assert.equal(await gym.count(), 0); await p.reload(); await title('Когда тренировки?'); assert.equal(await btn(box, '08:00').getAttribute('aria-pressed'), 'true'); ok('Две тренировки в день нажатиями; ответы переживают перезапуск'); await next.click();
+await btn(s, 'Назад').click(); await opt('Тренажёрный зал'); await next.click(); await title('Когда тренировки?'); assert.equal(await gym.count(), 0); await p.waitForTimeout(300); await p.reload(); await title('Когда тренировки?'); assert.equal(await btn(box, '08:00').getAttribute('aria-pressed'), 'true'); ok('Две тренировки в день нажатиями; ответы переживают перезапуск'); await next.click();
 await title('Во сколько встаёшь?'); await btn(s, '06:30').click(); await move(); await title('Во сколько ложишься?'); await next.click();
 await title('Что мешает'); await s.locator('.opt').first().click(); await next.click(); await title('Сколько свободного'); await opt('1–2 часа'); await move();
 await title('Какой у тебя уровень'); await opt('Начинаю с нуля'); await move();
@@ -65,8 +65,8 @@ ok('План создан без единого введённого симво�
 for (const t of ['Привычки', 'Расписание', 'Прогресс', 'Профиль']) await tab(p, t); await p.getByText('Мой профиль').waitFor();
 await p.locator('.item', { hasText: 'Пройти квиз заново' }).click(); await btn(p, 'Начать').click(); for (let i = 0; i < 30 && await s.count(); i++) { await next.click(); await p.waitForTimeout(15); }
 await p.clock.runFor(4000); await p.getByText('Цели этапа').first().waitFor(); await p.waitForTimeout(300); const e = await db(p); assert.deepEqual(e.meta.answers, d.meta.answers); assert.equal(e.schedule.filter(x => x.title === 'Единоборства').length, 2); ok('Повторный квиз сохраняет ответы');
-await p.reload(); await p.getByRole('button', { name: /^Арена/ }).waitFor(); await p.clock.runFor(600); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/f1.png` });
-await p.getByRole('button', { name: /^Арена/ }).click(); await p.locator('#fight').waitFor(); await p.getByRole('link', { name: 'Открыть план FORGED' }).click(); await p.getByRole('button', { name: /^Арена/ }).waitFor(); assert.deepEqual((await db(p)).meta.answers, d.meta.answers); ok('Из плана в Арену и обратно, данные на месте');
+await p.reload(); await tab(p, 'Профиль'); await p.clock.runFor(600); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/f1.png` });
+await p.locator('.item', { hasText: 'Игры' }).click(); await p.locator('#fight').waitFor(); await p.getByRole('link', { name: 'Открыть план FORGED' }).click(); await p.locator('.bubble').waitFor(); assert.deepEqual((await db(p)).meta.answers, d.meta.answers); ok('Из плана в Арену и обратно, данные на месте');
 await c.close();
 assert.deepEqual(outside, []); assert.deepEqual(errors.filter(x => !/sw\.js/.test(x)), []); assert.deepEqual([...new Set(latin)].filter(x => x !== 'FORGED'), []);
 console.log('\nБыстрый квиз: всё пройдено'); process.exit(0);

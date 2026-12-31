@@ -36,11 +36,11 @@ const shot = async (p, n, full) => {
 };
 const btn = (p, n, exact = true) => p.getByRole('button', { name: n, exact });
 const close = p => p.locator('[role=dialog]').last().getByRole('button', { name: /^(Закрыть|Назад)$/ }).first().click();
-const tab = (p, n) => p.locator('.nav').getByRole('button', { name: n }).click();
+const tab = async (p, n) => { const part = { 'Главная': 'Сегодня', 'Привычки': 'Привычки', 'Расписание': 'Расписание' }[n]; await p.locator('.nav').getByRole('button', { name: part ? 'Мой день' : n }).click(); if (part) await p.locator('.parts').getByRole('button', { name: part }).click(); };
 const db = p => p.evaluate(() => new Promise(r => { const q = indexedDB.open('forged'); q.onsuccess = () => { const t = q.result.transaction(['kv', 'days']), o = {}; for (const k of ['meta', 'habits', 'schedule', 'goals', 'plan', 'log']) t.objectStore('kv').get(k).onsuccess = e => o[k] = e.target.result; t.objectStore('days').getAll().onsuccess = e => o.days = e.target.result; t.oncomplete = () => { q.result.close(); r(o); }; }; }));
 
 let { c, p } = await launch('2027-01-01T17:30:00+03:00');
-await p.goto(URL_); await p.getByText('начинается 4 января').waitFor(); await p.getByRole('tab', { name: 'Сегодня' }).click(); await btn(p, 'НАЧАТЬ МОЮ ТРАНСФОРМАЦИЮ').click(); await btn(p, 'Хочу ответить подробно').click();
+await p.goto(URL_ + '#day'); await p.getByText('начинается 4 января').waitFor(); await p.getByRole('tab', { name: 'Сегодня' }).click(); await btn(p, 'НАЧАТЬ МОЮ ТРАНСФОРМАЦИЮ').click(); await btn(p, 'Хочу ответить подробно').click();
 for (let n = 0; n < 60 && await p.locator('.survey').count(); n++) {
   const s = p.locator('.survey'), q = (await s.locator('h1').textContent()).trim(), next = s.locator('.foot button').last();
   if (q.includes('тренировки')) { await s.locator('textarea').fill('каждый день зал в 8 утра и бокс с 18:00 до 19:30'); await next.click(); }
@@ -73,9 +73,9 @@ await tab(p, 'Профиль'); await p.locator('.item', { hasText: 'Измен�
 const nb = d.schedule.find(x => x.title === 'Бокс'); assert.equal(d.days.find(x => x.date === '2027-01-01').diary[nb.id].e, 4); ok('Пересборка плана сохраняет дневник');
 await c.close();
 
-({ c, p } = await launch('2027-01-02T08:10:00+03:00')); await p.goto(URL_); now = nowOf(); await now.getByText('Сейчас').waitFor(); await now.getByRole('heading', { name: 'Зал' }).waitFor(); await p.getByText('Прошлый раз').first().waitFor(); await btn(now, 'Готово').click(); await c.close();
-({ c, p } = await launch('2027-01-03T17:00:00+03:00')); await p.goto(URL_); now = nowOf(); await btn(now, 'Готово').waitFor(); await c.close();
-({ c, p } = await launch('2027-01-04T07:30:00+03:00')); await p.goto(URL_); await p.getByText('Итоги недели готовы').click(); await p.getByText('Лучший день').waitFor(); await shot(p, 'p7-recap'); await btn(p, 'Вперёд, новая неделя').click(); assert.equal(await p.getByText('Итоги недели готовы').count(), 0);
+({ c, p } = await launch('2027-01-02T08:10:00+03:00')); await p.goto(URL_ + '#day'); now = nowOf(); await now.getByText('Сейчас').waitFor(); await now.getByRole('heading', { name: 'Зал' }).waitFor(); await p.getByText('Прошлый раз').first().waitFor(); await btn(now, 'Готово').click(); await c.close();
+({ c, p } = await launch('2027-01-03T17:00:00+03:00')); await p.goto(URL_ + '#day'); now = nowOf(); await btn(now, 'Готово').waitFor(); await c.close();
+({ c, p } = await launch('2027-01-04T07:30:00+03:00')); await p.goto(URL_ + '#day'); await p.getByText('Итоги недели готовы').click(); await p.getByText('Лучший день').waitFor(); await shot(p, 'p7-recap'); await btn(p, 'Вперёд, новая неделя').click(); assert.equal(await p.getByText('Итоги недели готовы').count(), 0);
 await tab(p, 'Прогресс'); assert.equal(await p.getByText(/п. п. ниже/).count(), 0); await btn(p, 'Раньше').click(); await p.getByText('плана выполнено').waitFor(); await p.getByText('Дневник тренировок').waitFor(); ok('Понедельник: итоги недели и честное сравнение');
 await c.close();
 assert.deepEqual(outside, []); assert.deepEqual(errors.filter(x => !/sw\.js/.test(x)), []);

@@ -18,6 +18,10 @@ export const CUES = {
   hipsDown: ['Опусти таз', 'Тело должно быть прямой линией от плеч до пяток'],
   reach: ['Дотягивайся', 'Веди удар до цели, почти выпрямляя руку'],
   guard: ['Держи защиту', 'Пока одна рука бьёт, вторая у подбородка'],
+  kneesUp: ['Колени выше', 'Поднимай колени почти до уровня пояса'],
+  bendMore: ['Наклон глубже', 'Тянись рукой вниз по ноге, таз на месте'],
+  steady: ['Держи корпус', 'Смотри в одну точку, напряги пресс и ягодицы'],
+  back: ['Спину ровно', 'Держи корпус вертикально, шагай шире'],
   duck: ['Приседай под удар', 'Уходи вниз ногами, а не наклоном спины'],
 } as const;
 
@@ -28,8 +32,8 @@ export interface Move {
   need(f: Frame): string;
   update(f: Frame): Ev[];
 }
-const LEGS = 'Отойди назад: не видно ног', BODY = 'Встань так, чтобы тебя было видно', LINE = 'Поставь телефон сбоку, чтобы было видно всё тело';
-const upright = (f: Frame) => tilt(mid(f.w[LS], f.w[RS]), mid(f.w[LH], f.w[RH]));
+export const LEGS = 'Отойди назад: не видно ног', BODY = 'Встань так, чтобы тебя было видно', LINE = 'Поставь телефон сбоку, чтобы было видно всё тело';
+export const upright = (f: Frame) => tilt(mid(f.w[LS], f.w[RS]), mid(f.w[LH], f.w[RH]));
 
 class Squat implements Move {
   gauge = 0; private low = 180; private t0 = 0; private down = false; private lean = 0; private knee = 9;
@@ -86,8 +90,8 @@ const bend = (f: Frame) => {
   const k = Math.hypot(h.x - a.x, h.z - a.z) / (Math.hypot(b.x - a.x, b.z - a.z) || 1);
   return h.y < a.y + (b.y - a.y) * k ? off : -off;
 };
-const lying = (f: Frame) => upright(f) > 48;
-const needLine = (f: Frame) => { const s = side(f); return seen(f, [LS + s, LH + s, LA + s], .4) ? '' : LINE; };
+export const lying = (f: Frame) => upright(f) > 48;
+export const needLine = (f: Frame) => { const s = side(f); return seen(f, [LS + s, LH + s, LA + s], .4) ? '' : LINE; };
 
 class Push implements Move {
   gauge = 0; private down = false; private low = 180; private worst = 0; private t0 = 0;

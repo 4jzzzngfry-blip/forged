@@ -9,7 +9,7 @@ const mat = (color: string, roughness = .7, o: T.MeshStandardMaterialParameters 
 const RIVALS = ['#E2394A', '#FFB454', '#d7def2'], SKINS = [1, 2, 3];
 
 /** Атлет: реалистичное тело, позу задаёт набор точек. Живёт всё время, меняются только сцены */
-class Athlete {
+export class Athlete {
   root = new T.Group(); hands = [V(), V()]; body: Fighter; mirror = false; private shade: T.Mesh; private pose: T.Vector3[] = [];
   constructor(buf: ArrayBuffer, kit: string, skin: number) {
     this.body = new Fighter(buf).kit(kit, skin); this.root.add(this.body.root); this.shade = new T.Mesh(new T.CircleGeometry(.36, 28), new T.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .3, depthWrite: false })); this.shade.rotation.x = -Math.PI / 2; this.root.add(this.shade);

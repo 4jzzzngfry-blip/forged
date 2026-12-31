@@ -1,0 +1,37 @@
+// Логика тренера: советы на весь день, подбор тренировки, счёт новых упражнений, скан
+import assert from 'node:assert/strict';
+import { LS, Smooth, type P } from '../arena/src/body.ts';
+import { figure, frameOf } from '../arena/src/figure.ts';
+import { EX, adapt, poseOf, program } from '../arena/src/train.ts';
+import { FullScan, findings } from '../arena/src/fullscan.ts';
+import { readCoach, weak, dayPoints, type Coach, type ExId, type Zone, type Mode } from '../src/core/coach.ts';
+import { advise, load } from '../src/core/advise.ts';
+import { emptyState } from '../src/core/store.ts';
+import { buildPlan, buildHabits, buildSchedule, deriveParams } from '../src/core/plan.ts';
+const ids = Object.keys(EX) as ExId[], noise = (w: P[], n = .012) => w.map(q => ({ ...q, x: q.x + (Math.random() - .5) * n, y: q.y + (Math.random() - .5) * n, z: q.z + (Math.random() - .5) * n }));
+// Счёт: тренер показывает упражнение, и та же поза должна засчитываться
+const want: Record<ExId, [number, number]> = { arms: [8, 11], side: [14, 18], knees: [38, 56], squat: [9, 11], lunge: [8, 10], jack: [20, 24], bal: [22, 31], box: [30, 90], push: [9, 11], plank: [27, 31], bridge: [8, 11] };
+for (const id of ids) { let n = 0; const m = EX[id].make(), sm = new Smooth(); let sum = 0; for (let t = 0; t < 30; t += 1 / 28) { const f = sm.push(frameOf(1000 + t * 1000, noise(poseOf(id, t)), EX[id].floor ? { cx: .4 } : undefined)); assert.equal(m.need(f), '', id); for (const e of m.update(f)) if (e.kind === 'rep') { n++; sum += e.score; } } console.log(`  ${EX[id].name}: ${n}, техника ${Math.round(sum / n)}%`); assert.ok(n >= want[id][0] && n <= want[id][1], `${id}: ${n}`); }
+for (const fps of [15, 30, 60, 120]) { let n = 0; const m = EX.box.make(), sm = new Smooth(); for (let t = 0; t < 30; t += 1 / fps) n += m.update(sm.push(frameOf(1000 + t * 1000, noise(poseOf('box', t), .006)))).length; assert.ok(n >= 33 && n <= 37, `${fps} кадров: ${n} ударов из 35`); }
+// Стоит спокойно — ничего не считаем
+for (const id of ids) { let n = 0; const m = EX[id].make(), sm = new Smooth(); for (let t = 0; t < 20; t += 1 / 28) for (const e of m.update(sm.push(frameOf(1000 + t * 1000, noise(poseOf('idle', t)))))) if (e.kind === 'rep') n++; assert.ok(n <= 1, `${id} без движения: ${n}`); }
+console.log('✓ Все 11 упражнений считаются, в покое лишних повторов нет');
+// Скан целиком
+const feed = (sc: FullScan, w: (t: number) => P[], until: number, yaw = 0) => { for (let i = 0; i < 900 && sc.step < until; i++) { T += 40; sc.update(frameOf(T, noise(w(i * .04), .006), { yaw })); } assert.equal(sc.step, until, `шаг ${until}`); }; let T = 1000;
+const run = (lean: number, balL: number) => { const sc = new FullScan(); feed(sc, () => poseOf('idle', 0), 1); feed(sc, () => { const w = poseOf('idle', 0); w[7] = { x: .07, y: w[LS].y - .22, z: -lean * .5, v: 1 }; w[8] = { ...w[7], x: -.07 }; w[0] = { x: 0, y: w[LS].y - .22, z: -.1 - lean * .5, v: 1 }; return w; }, 2, Math.PI / 2); feed(sc, () => figure('jack', .5, { feet: 0 }), 3); feed(sc, () => figure('squat', .5, { depth: 95 }), 4); feed(sc, t => t < balL ? poseOf('bal', 5) : poseOf('idle', 0), 5); feed(sc, () => poseOf('bal', 1), 6); feed(sc, t => poseOf('squat', t), 7); assert.ok(sc.done); return sc.result('a', '2027-01-04'); };
+const s1 = run(.05, 6), s2 = run(.62, 20); console.log('  скан:', JSON.stringify(s1.s), JSON.stringify(s1.raw)); assert.ok(s1.raw.balL! > 4.5 && s1.raw.balL! < 7 && s1.raw.balR! >= 14.9); assert.ok(Math.abs(s1.raw.squat! - 95) < 9); assert.ok(s1.raw.reps! >= 6 && s1.raw.reps! <= 8); assert.ok(s2.raw.head! > s1.raw.head! + .3); assert.ok(s2.s.posture! < s1.s.posture! - 15); assert.ok(findings(s1).some(x => /левой ноге/.test(x))); assert.ok(findings(s2).some(x => /Голова/.test(x))); assert.ok(findings(s2, { ...s1, s: { ...s1.s, balance: 40 } }).some(x => /Баланс вырос/.test(x))); assert.ok(s1.pose?.length === 99 && s1.pose.every(Number.isFinite));
+console.log('✓ Скан: семь шагов, баланс по сторонам, осанка, сравнение с прошлым');
+// Тренировка
+const c0 = readCoach();
+for (const mode of ['full', 'light', 'easy'] as Mode[]) for (const pain of [undefined, 'knee', 'back', 'shoulder', 'wrist', 'other'] as (Zone | undefined)[]) for (let d = 1; d < 29; d++) { const p = program({ ...c0, scans: [s1] }, mode, `2027-01-${String(d).padStart(2, '0')}`, pain); assert.ok(p.length >= 2, `${mode} ${pain}: ${p.length}`); assert.ok(p.every(x => x.n >= 4 && x.n <= EX[x.id].max)); if (pain && pain !== 'other') assert.ok(p.every(x => !EX[x.id].hits.includes(pain))); const fl = p.map(x => +!!EX[x.id].floor); assert.deepEqual(fl, [...fl].sort()); if (mode === 'full' && !pain) { const min = p.reduce((s, x) => s + x.n * EX[x.id].tempo + x.rest + 8, 0) / 60; assert.ok(min > 8 && min < 21, `${min}`); } }
+assert.ok(adapt('squat', 10, 10, 10, 90, 0) > 10); assert.ok(adapt('squat', 10, 5, 10, 90, 1) < 10); assert.equal(adapt('squat', 10, 10, 10, 75, 1), 10); let lv = 10; for (let i = 0; i < 99; i++) lv = adapt('squat', lv, lv, lv, 95, 0); assert.equal(lv, EX.squat.max);
+console.log('✓ Тренировка: под скан, без больных мест, нагрузка растёт и снижается с пределом');
+// Советы на каждый час, включая отбой после полуночи
+const a = { name: 'Саша', age: '16', wake: '07:00', bed: '23:00', occupation: { v: ['study'] }, busyStart: '08:30', busyEnd: '15:00', sportNow: { v: ['some'] }, trainAt: { days: [], time: '18:00', text: '', slots: [{ kind: 'workout', name: 'Бокс', days: [0, 1, 2, 3, 4], time: '18:00', min: 90 }, { kind: 'workout', name: 'Зал', days: [0, 2], time: '16:00', min: 60 }] } } as any;
+const st = emptyState(), pr = deriveParams(a); st.meta = { ...st.meta, onboarded: true, startDate: '2027-01-04', answers: a }; st.plan = buildPlan(pr, a); st.habits = buildHabits(pr, a, '2027-01-04'); st.schedule = buildSchedule(pr, a);
+const day = '2027-01-04', at = (c: Coach, h: number, d = day) => advise(st, c, d, h * 60)[0], feel = (f: any): Coach => ({ ...c0, scans: [{ ...s1, at: day }], reviews: [{ id: 'r', at: day, kind: 'box', score: 80, n: 9, good: [], fix: [], m: {} }], days: { [day]: { feel: f } } });
+assert.equal(at(c0, 7.5).kind, 'feel'); assert.equal(at(feel({ sleep: 1, energy: 1 }), 9).kind, 'busy'); assert.equal(at(feel({ sleep: 1, energy: 1 }), 18.5).kind, 'live'); assert.equal(at(feel({ sleep: 1, energy: 1 }), 22.5).kind, 'screen'); assert.equal(at({ ...feel({ sleep: 1, energy: 1 }), days: { [day]: { screen: 100 } } }, 23.5).kind, 'sleep');
+assert.equal(load(st, feel({ sleep: 2, energy: 2 }), day).mode, 'easy', 'две свои тренировки'); assert.equal(load(st, feel({ sleep: 0, energy: 1 }), '2027-01-09').mode, 'full'); assert.equal(load(st, { ...c0, days: { '2027-01-09': { feel: { sleep: 0, energy: 1 } } } }, '2027-01-09').mode, 'light');
+for (const bed of ['21:30', '23:00', '00:30', '02:00']) { st.plan!.params.bed = bed; for (let d = 1; d < 15; d++) for (let m = 0; m < 1440; m += 10) { const t = advise(st, feel({ sleep: 1, energy: 1 }), `2027-01-${String(d).padStart(2, '0')}`, m); assert.ok(t.length && t.at(-1)!.kind === 'done' && t.every(x => x.title && x.text && !/undefined|NaN/.test(x.title + x.text + x.btn)), `${d} ${m}`); assert.equal(new Set(t.map(x => x.key)).size, t.length, 'без повторов'); } }
+st.plan!.params.bed = '02:00'; assert.equal(at({ ...feel({}), days: {} }, 1.5).kind === 'feel', false, 'ночью не спрашиваем утреннее'); void dayPoints; void weak;
+console.log('✓ Советы: весь день по часам, самочувствие, две тренировки, поздний отбой');

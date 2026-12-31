@@ -105,7 +105,7 @@ export class Fighter {
   }
   /** Спортивная форма вместо голого торса: цвет рисует шейдер по исходным точкам тела */
   kit(color: string, skin: number, shorts = '#0e1a3f') {
-    this.dress({ skin, shorts, band: shorts, glove: '#10182f', hair: true, size: 1 }); this.gloves.forEach(g => { g.visible = false; }); const c = new T.Color(color), m = this.mats.skin, sh = this.at['upperarm01.L'], nk = this.at.neck01.y, u = { value: c }; m.roughness = .55; this.mats.boots.color.set('#1a2446');
+    this.dress({ skin, shorts, band: shorts, glove: '#1b3f9c', hair: true, size: 1 }); this.gloves.forEach(g => { g.scale.setScalar(.78); }); const c = new T.Color(color), m = this.mats.skin, sh = this.at['upperarm01.L'], nk = this.at.neck01.y, u = { value: c }; m.roughness = .55; this.mats.boots.color.set('#1a2446');
     m.onBeforeCompile = q => {
       q.uniforms.kitC = u; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position;');
       q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; uniform vec3 kitC;').replace('#include <map_fragment>', `#include <map_fragment>

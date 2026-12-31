@@ -30,3 +30,12 @@
 .item.me { background: rgba(47, 107, 255, .34); border-color: var(--sky); } .pop { animation: pop .4s var(--ease); display: grid; }
 @media (max-height: 640px) { .foe .view { height: 190px; } .page { gap: 12px; } .combo b { font-size: 40px; } .count b { font-size: 70px; } .brief canvas { width: 66px; height: 66px; } .big { width: 130px; height: 130px; } }
 @keyframes word { 0% { opacity: 0; transform: scale(.7); } 14% { opacity: 1; transform: scale(1.06); } 24%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* Тренер: камера, фигура и занятие */
+.solo { padding-bottom: calc(var(--bot) + 28px); } .foe .view { height: clamp(210px, 42dvh, 380px); } .foe .view.off, .view3.off, .mini3.off { display: none; }
+.low { position: absolute; z-index: 3; left: 14px; right: 14px; bottom: calc(var(--bot) + 14px); max-width: 500px; margin: 0 auto; display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: 24px; background: rgba(10, 20, 48, .9); border: 1px solid var(--line2); }
+.mini3 { position: relative; flex: none; width: 104px; height: 140px; border-radius: 18px; overflow: hidden; background: linear-gradient(170deg, #1c3f9e, #0c1a40); } .mini3 canvas, .view3 canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
+.mini3.side { position: absolute; z-index: 2; right: 14px; bottom: calc(var(--bot) + 14px); border: 1px solid var(--line2); } .mini3[hidden] { display: none; } .stage .gauge { right: auto; left: 16px; }
+.view3 { position: relative; height: clamp(150px, 34dvh, 300px); border-radius: 18px; overflow: hidden; background: linear-gradient(170deg, #1c3f9e, #0c1a40); }
+.pips2 { display: flex; gap: 3px; margin-top: 8px; } .pips2 i { flex: 1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .2); } .pips2 .on { background: var(--ok); } .pips2 .now { background: #fff; }
+.scanh h1 { font-size: 26px; margin: 4px 0; }
+.scanning .combo.count { bottom: calc(var(--bot) + 190px); }

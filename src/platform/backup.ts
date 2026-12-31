@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import type { AppState, Habit } from '../core/types.ts';
+import { coach } from '../core/coach.ts';
 import { actions, dayStat, defaultSettings, getSnap } from '../core/store.ts';
 import { getBackup, putBackup } from '../core/db.ts';
 import { addDays, endDate, todayIso, weekday, dayNumber } from '../core/dates.ts';
@@ -9,7 +10,7 @@ import { STAGES } from '../data/areas.ts';
 
 export const native = Capacitor.isNativePlatform();
 
-export const serialize = (s: AppState) => JSON.stringify({ app: 'FORGED', schema: 1, exportedAt: new Date().toISOString(), data: s });
+export const serialize = (s: AppState) => JSON.stringify({ app: 'FORGED', schema: 1, exportedAt: new Date().toISOString(), data: s, coach: coach() });
 
 const DATE = /^\d{4}-\d\d-\d\d$/;
 export function parseBackup(text: string): AppState {

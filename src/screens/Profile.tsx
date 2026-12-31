@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { Bell, ChevronRight, ClipboardList, Database, HeartHandshake, RefreshCcw, SlidersHorizontal, Target, Trash2, UserRound, Zap } from 'lucide-react';
+import { Bell, ChevronRight, ClipboardList, Database, HeartHandshake, RefreshCcw, SlidersHorizontal, Target, Trash2, UserRound, Zap, Gamepad2 } from 'lucide-react';
+import { wipeCoach } from '../core/coach.ts';
+import { openCamera } from './Coach.tsx';
 import { actions, useApp } from '../core/store.ts';
 import { addDays, dayNumber, endDate, fmt } from '../core/dates.ts';
 import { QUESTIONS, answerText, BLOCKS } from '../data/questions.ts';
@@ -20,7 +22,7 @@ export function Profile() {
   const retake = async () => { if (await ask('Пройти анкету заново?', 'Прежние ответы уже будут заполнены, поправь нужные. План обновится в конце, история и прогресс сохранятся.', 'Начать')) actions.startSurvey(true, true); };
   const reset = async () => {
     if (!await ask('Стереть все данные?', 'Прогресс, привычки, цели и ответы будут удалены с этого устройства. Сначала сохрани резервную копию.', 'Продолжить', true)) return;
-    if (await ask('Точно стереть?', 'Отменить это действие нельзя.', 'Стереть всё', true)) actions.reset();
+    if (await ask('Точно стереть?', 'Отменить это действие нельзя.', 'Стереть всё', true)) { wipeCoach(); try { localStorage.removeItem('arena-1'); } catch { /* нечего стирать */ } actions.reset(); }
   };
   return (
     <main className="page">
@@ -40,9 +42,10 @@ export function Profile() {
         <Row icon={<Bell size={21} />} t="Настройки" sub="Напоминания, анимации, дата начала" on={() => setV('settings')} />
         <Row icon={<Database size={21} />} t="Данные и копии" sub="Резервная копия, перенос, экспорт" on={() => setV('data')} />
         <Row icon={<HeartHandshake size={21} />} t="Мои ответы" sub="Всё, что ты рассказал о себе" on={() => setV('answers')} />
+        {!native && <Row icon={<Gamepad2 size={21} />} t="Игры" sub="Бокс и спорт перед камерой" on={() => openCamera('games')} />}
       </div>
       <button className="btn danger" onClick={reset}><Trash2 size={19} />Стереть все данные</button>
-      <p className="center dim xs">FORGED 2.4. Работает без интернета, аккаунта и подписок.</p>
+      <p className="center dim xs">FORGED 3.0. Работает без интернета, аккаунта и подписок.</p>
       {v === 'info' && <Info onClose={close} />}
       {v === 'promise' && <Promise2 onClose={close} />}
       {v === 'goals' && <Full title="Мои цели" onClose={close}><GoalList /></Full>}

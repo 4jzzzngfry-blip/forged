@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CalendarPlus, FileSpreadsheet, HardDriveDownload, HardDriveUpload, History } from 'lucide-react';
+import { putCoach } from '../core/coach.ts';
 import { actions, useApp } from '../core/store.ts';
 import { fmt, iso } from '../core/dates.ts';
 import { Full, ask, toast } from '../ui/kit.tsx';
@@ -11,6 +12,7 @@ async function restore(text: string) {
     const days = Object.keys(n.days).length;
     if (!await ask('Восстановить данные?', `В копии: начало ${fmt(n.meta.startDate, true)}, записей по дням: ${days}. Текущие данные в приложении будут заменены.`, 'Восстановить')) return;
     actions.replaceAll(n);
+    putCoach(JSON.parse(text).coach);
     actions.log('Данные восстановлены из копии');
     toast('Данные восстановлены');
   } catch (e: any) { toast(e.message); }
