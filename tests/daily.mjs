@@ -40,7 +40,7 @@ const tab = (p, n) => p.locator('.nav').getByRole('button', { name: n }).click()
 const db = p => p.evaluate(() => new Promise(r => { const q = indexedDB.open('forged'); q.onsuccess = () => { const t = q.result.transaction(['kv', 'days']), o = {}; for (const k of ['meta', 'habits', 'schedule', 'goals', 'plan', 'log']) t.objectStore('kv').get(k).onsuccess = e => o[k] = e.target.result; t.objectStore('days').getAll().onsuccess = e => o.days = e.target.result; t.oncomplete = () => { q.result.close(); r(o); }; }; }));
 
 let { c, p } = await launch('2027-01-01T17:30:00+03:00');
-await p.goto(URL_); await p.getByText('начинается 4 января').waitFor(); await p.getByRole('tab', { name: 'Сегодня' }).click(); await btn(p, 'НАЧАТЬ МОЮ ТРАНСФОРМАЦИЮ').click();
+await p.goto(URL_); await p.getByText('начинается 4 января').waitFor(); await p.getByRole('tab', { name: 'Сегодня' }).click(); await btn(p, 'НАЧАТЬ МОЮ ТРАНСФОРМАЦИЮ').click(); await btn(p, 'Хочу ответить подробно').click();
 for (let n = 0; n < 60 && await p.locator('.survey').count(); n++) {
   const s = p.locator('.survey'), q = (await s.locator('h1').textContent()).trim(), next = s.locator('.foot button').last();
   if (q.includes('тренировки')) { await s.locator('textarea').fill('каждый день зал в 8 утра и бокс с 18:00 до 19:30'); await next.click(); }

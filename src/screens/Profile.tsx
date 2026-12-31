@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Bell, ChevronRight, ClipboardList, Database, HeartHandshake, RefreshCcw, SlidersHorizontal, Target, Trash2, UserRound } from 'lucide-react';
+import { Bell, ChevronRight, ClipboardList, Database, HeartHandshake, RefreshCcw, SlidersHorizontal, Target, Trash2, UserRound, Zap } from 'lucide-react';
 import { actions, useApp } from '../core/store.ts';
 import { addDays, dayNumber, endDate, fmt } from '../core/dates.ts';
 import { QUESTIONS, answerText, BLOCKS } from '../data/questions.ts';
@@ -16,7 +16,8 @@ export function Profile() {
   const [v, setV] = useState<View>(null);
   const a = s.meta.answers, close = () => setV(null);
   const Row = ({ icon, t, sub, on }: { icon: ReactNode; t: string; sub?: string; on: () => void }) => <button className="item tap" onClick={on}><span className="ico">{icon}</span><span className="body"><span className="ttl" style={{ display: 'block' }}>{t}</span>{sub && <span className="tag">{sub}</span>}</span><ChevronRight size={19} className="dim" /></button>;
-  const retake = async () => { if (await ask('Пройти анкету заново?', 'Прежние ответы уже будут заполнены, поправь нужные. План обновится в конце, история и прогресс сохранятся.', 'Начать')) actions.startSurvey(true); };
+  const quiz = async () => { if (await ask('Пройти квиз заново?', 'Прежние ответы уже отмечены, поменяй нужные. План обновится в конце, история и прогресс сохранятся.', 'Начать')) actions.startSurvey(true); };
+  const retake = async () => { if (await ask('Пройти анкету заново?', 'Прежние ответы уже будут заполнены, поправь нужные. План обновится в конце, история и прогресс сохранятся.', 'Начать')) actions.startSurvey(true, true); };
   const reset = async () => {
     if (!await ask('Стереть все данные?', 'Прогресс, привычки, цели и ответы будут удалены с этого устройства. Сначала сохрани резервную копию.', 'Продолжить', true)) return;
     if (await ask('Точно стереть?', 'Отменить это действие нельзя.', 'Стереть всё', true)) actions.reset();
@@ -26,7 +27,7 @@ export function Profile() {
       <h1>Профиль</h1>
       <button className="card hero row tap" onClick={() => setV('info')}>
         <span className="num" style={{ width: 62, height: 62, borderRadius: 20, background: '#fff', color: '#1D49CF', display: 'grid', placeItems: 'center', fontSize: 26, flex: 'none' }}>{(String(a.name ?? '').trim()[0] ?? 'F').toUpperCase()}</span>
-        <span className="grow"><b className="break" style={{ fontSize: 19 }}>{a.name}</b><span className="sm" style={{ display: 'block', opacity: .85 }}>{s.meta.startDate > today ? `Старт ${fmt(s.meta.startDate, true)}` : `День ${Math.min(365, dayNumber(s.meta.startDate, today))} из 365`}</span></span><ChevronRight size={20} />
+        <span className="grow"><b className="break" style={{ fontSize: 19 }}>{String(a.name ?? '').trim() || 'Мой профиль'}</b><span className="sm" style={{ display: 'block', opacity: .85 }}>{s.meta.startDate > today ? `Старт ${fmt(s.meta.startDate, true)}` : `День ${Math.min(365, dayNumber(s.meta.startDate, today))} из 365`}</span></span><ChevronRight size={20} />
       </button>
       {s.meta.promise && <button className="card promise stack tap" onClick={() => setV('promise')}><span className="lbl">Моё обещание</span><b className="break">{s.meta.promise}</b></button>}
       <div className="stack">
@@ -34,13 +35,14 @@ export function Profile() {
         <Row icon={<Target size={21} />} t="Мои цели" sub={`Достигнуто ${s.goals.filter(g => g.done).length} из ${s.goals.length}`} on={() => setV('goals')} />
         <Row icon={<ClipboardList size={21} />} t="Мой план" sub="Этапы, цели и задачи" on={() => setV('plan')} />
         <Row icon={<SlidersHorizontal size={21} />} t="Изменить план" sub="Направления, нагрузка, режим" on={() => setV('tune')} />
-        <Row icon={<RefreshCcw size={21} />} t="Пройти анкету заново" sub="Прогресс сохранится" on={retake} />
+        <Row icon={<Zap size={21} />} t="Пройти квиз заново" sub="Пара минут, только варианты" on={quiz} />
+        <Row icon={<RefreshCcw size={21} />} t="Пройти анкету заново" sub="Подробная, по желанию" on={retake} />
         <Row icon={<Bell size={21} />} t="Настройки" sub="Напоминания, анимации, дата начала" on={() => setV('settings')} />
         <Row icon={<Database size={21} />} t="Данные и копии" sub="Резервная копия, перенос, экспорт" on={() => setV('data')} />
         <Row icon={<HeartHandshake size={21} />} t="Мои ответы" sub="Всё, что ты рассказал о себе" on={() => setV('answers')} />
       </div>
       <button className="btn danger" onClick={reset}><Trash2 size={19} />Стереть все данные</button>
-      <p className="center dim xs">FORGED 2.1. Работает без интернета, аккаунта и подписок.</p>
+      <p className="center dim xs">FORGED 2.2. Работает без интернета, аккаунта и подписок.</p>
       {v === 'info' && <Info onClose={close} />}
       {v === 'promise' && <Promise2 onClose={close} />}
       {v === 'goals' && <Full title="Мои цели" onClose={close}><GoalList /></Full>}
@@ -56,7 +58,7 @@ export function Profile() {
 function Info({ onClose }: { onClose: () => void }) {
   const { state: s } = useApp();
   const [name, setName] = useState(String(s.meta.answers.name ?? '')), [age, setAge] = useState(String(s.meta.answers.age ?? '')), [future, setFuture] = useState(String(s.meta.answers.future ?? ''));
-  const n = Number(age), ok = name.trim() && n >= 7 && n <= 100;
+  const n = Number(age), ok = n >= 7 && n <= 100;
   const save = () => { actions.info({ name: name.trim(), age, future }); toast('Сохранено'); onClose(); };
   return <Sheet title="Личная информация" onClose={onClose}>
     <Field label="Имя"><input className="inp" value={name} maxLength={60} onChange={e => setName(e.target.value)} /></Field>

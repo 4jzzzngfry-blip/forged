@@ -138,7 +138,7 @@ export interface Meta {
 
 export interface AppState {
   meta: Meta;
-  draft: { answers: Answers; index: number; started: boolean } | null;
+  draft: { answers: Answers; index: number; started: boolean; /** Подробная анкета вместо быстрого квиза */ full?: boolean } | null;
   plan: Plan | null;
   habits: Habit[];
   schedule: ScheduleItem[];

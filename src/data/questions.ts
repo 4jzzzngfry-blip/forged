@@ -9,7 +9,9 @@ export interface Question {
   block: number;
   title: string;
   hint?: string;
-  type: 'text' | 'long' | 'number' | 'single' | 'multi' | 'scale' | 'time' | 'slots';
+  type: 'text' | 'long' | 'number' | 'single' | 'multi' | 'scale' | 'time' | 'slots' | 'age' | 'goal' | 'train';
+  /** Готовые варианты времени в быстром квизе */
+  times?: string[];
   options?: Opt[];
   /** Поле для собственного ответа */
   own?: string;
@@ -86,11 +88,12 @@ export const visible = (a: Answers) => QUESTIONS.filter(q => !q.show || q.show(a
 
 export const isAnswered = (q: Question, a: Answers): boolean => {
   const v = a[q.id];
+  if (q.type === 'train') return true;
   if (q.type === 'slots') return !!v?.text?.trim() || slotsOk(v);
   if (!q.required) return true;
   switch (q.type) {
-    case 'text': case 'long': return !!String(v ?? '').trim();
-    case 'number': { const n = Number(v); return Number.isInteger(n) && n >= (q.min ?? 0) && n <= (q.max ?? 1e9); }
+    case 'text': case 'long': case 'goal': return !!String(v ?? '').trim();
+    case 'number': case 'age': { const n = Number(v); return Number.isInteger(n) && n >= (q.min ?? 0) && n <= (q.max ?? 1e9); }
     case 'single': case 'multi': return !!(v?.v?.length || v?.own?.trim());
     default: return true;
   }

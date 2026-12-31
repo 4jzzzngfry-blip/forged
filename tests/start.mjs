@@ -42,7 +42,7 @@ let { c, p } = await launch('2026-12-31T00:58:00+03:00');
 await p.goto(URL_); await p.getByText('Твоя новая версия начинается 4 января.').waitFor(); await p.getByText('3 января 2028').waitFor(); await shot(p, 's1-welcome', true);
 await p.getByRole('tab', { name: 'Сегодня' }).click(); await p.getByText('30 декабря 2027').waitFor(); await p.getByRole('tab', { name: 'Другая дата' }).click(); await p.locator('input[type=date]').fill('2027-01-10'); await p.getByText('9 января 2028').waitFor();
 await p.locator('input[type=date]').fill('2027-01-01'); await p.getByText('31 декабря 2027').waitFor(); ok('Старт: 4 января предложено само, даты можно менять');
-await btn(p, 'НАЧАТЬ МОЮ ТРАНСФОРМАЦИЮ').click();
+await btn(p, 'НАЧАТЬ МОЮ ТРАНСФОРМАЦИЮ').click(); await btn(p, 'Хочу ответить подробно').click();
 const seen = [];
 for (let n = 0; n < 60 && await p.locator('.survey').count(); n++) {
   const s = p.locator('.survey'), q = (await s.locator('h1').textContent()).trim(), next = s.locator('.foot button').last(); seen.push(q);

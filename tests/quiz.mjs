@@ -1,0 +1,70 @@
+// Проверка быстрого квиза: только нажатия 
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { mkdirSync, readFileSync, existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, extname } from 'node:path';
+import assert from 'node:assert/strict';
+process.env.LC_ALL ??= 'C.UTF-8'; // русские имена скачанных файлов
+const { chromium } = createRequire(import.meta.url)('playwright');
+const PORT = Number(process.env.PORT ?? 4188);
+const SHOTS = process.env.SHOTS; if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const srv = createServer((q, r) => { const f = join('dist', q.url.split('?')[0] === '/' ? 'index.html' : decodeURIComponent(q.url.split('?')[0])); if (!existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': types[extname(f)] ?? 'text/plain' }).end(readFileSync(f)); });
+await new Promise(r => srv.listen(PORT, r));
+const URL_ = `http://localhost:${PORT}/`, dir = mkdtempSync(join(tmpdir(), 'forged-'));
+const errors = [], outside = [];
+const launch = async when => {
+  const c = await chromium.launchPersistentContext(dir, { viewport: { width: Number(process.env.W ?? 390), height: Number(process.env.H ?? 844) }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ru-RU', timezoneId: 'Europe/Moscow', acceptDownloads: true });
+  await c.clock.install({ time: new Date(when) });
+  const p = c.pages()[0] ?? await c.newPage();
+  p.on('pageerror', e => errors.push(String(e))); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  p.on('request', r => { if (!r.url().startsWith(URL_) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
+  p.setDefaultTimeout(8000);
+  return { c, p };
+};
+let step = 0;
+const ok = t => console.log(`✓ ${++step}. ${t}`);
+const latin = [];
+const shot = async (p, n, full) => {
+  await p.clock.runFor(700); await p.waitForTimeout(450);
+  const wide = await p.evaluate(vw => [...document.querySelectorAll("#root button, #root .card, #root h1, .full button, .sheet button")].filter(x => x.offsetParent && x.getBoundingClientRect().right > vw + 1).map(x => x.textContent), p.viewportSize().width);
+  assert.deepEqual(wide, [], `элементы за краем экрана: ${n}`);
+  const t = await p.evaluate(() => document.body.innerText); latin.push(...(t.match(/\b[A-Za-z]{3,}\b/g) ?? []));
+  const cut = await p.evaluate(() => [...document.querySelectorAll('h1,h2,h3,.ttl,.btn,.opt,.chip,.num')].filter(x => x.offsetParent && (x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline')).map(x => x.textContent)); assert.deepEqual(cut, [], `обрезанный текст: ${n}`);
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: !!full });
+};
+const btn = (p, n, exact = true) => p.getByRole('button', { name: n, exact });
+const close = p => p.locator('[role=dialog]').last().getByRole('button', { name: /^(Закрыть|Назад)$/ }).first().click();
+const tab = (p, n) => p.locator('.nav').getByRole('button', { name: n }).click();
+const db = p => p.evaluate(() => new Promise(r => { const q = indexedDB.open('forged'); q.onsuccess = () => { const t = q.result.transaction(['kv', 'days']), o = {}; for (const k of ['meta', 'habits', 'schedule', 'goals', 'plan', 'log']) t.objectStore('kv').get(k).onsuccess = e => o[k] = e.target.result; t.objectStore('days').getAll().onsuccess = e => o.days = e.target.result; t.oncomplete = () => { q.result.close(); r(o); }; }; }));
+
+let { c, p } = await launch('2026-12-31T12:00:00+03:00');
+await p.goto(URL_); await btn(p, 'НАЧАТЬ МОЮ ТРАНСФОРМАЦИЮ').click();
+const s = p.locator('.survey'), next = s.locator('.foot button').last(), title = t => s.getByRole('heading', { name: t }).waitFor(), opt = t => s.locator('.opt', { hasText: t }).first().click();
+const move = async () => { await p.waitForTimeout(60); await p.clock.runFor(400); };
+await title('Что хочешь прокачать за год?'); assert.ok(await next.isDisabled()); assert.equal(await s.locator('input, textarea').count(), 0, 'полей для текста нет');
+for (const t of ['Дисциплина', 'Сила и выносливость', 'Программирование']) await opt(t); await shot(p, 'q1-areas'); await next.click();
+await title('Сколько тебе лет?'); await shot(p, 'q2-age'); await btn(s, '16').click(); await move();
+await title('Чем занимаешься?'); await opt('Учёба'); await next.click();
+await title('Во сколько начинается'); await btn(s, '08:00').click(); await move(); await title('А во сколько заканчивается?'); await shot(p, 'q3-time'); await btn(s, '14:00').click(); await move();
+await title('Как у тебя со спортом?'); await opt('Да, регулярно'); await move(); ok('Одно нажатие сразу ведёт к следующему вопросу');
+await title('Какой спорт'); await opt('Единоборства'); await opt('Тренажёрный зал'); await next.click(); await title('Когда тренировки?');
+const box = s.getByRole('region', { name: 'Единоборства' }), gym = s.getByRole('region', { name: 'Тренажёрный зал' });
+for (const d of ['Пн', 'Ср', 'Пт']) await btn(box, d).click(); await btn(box, '08:00').click(); await btn(box, '1 ч 30 мин').click(); await box.getByText('тренировок: 2').waitFor(); await s.getByText('попадает на учёбу').waitFor(); await btn(gym, 'Сб').click(); await btn(gym, '12:00').click(); await btn(gym, '18:00').click(); await shot(p, 'q4-train', true);
+await btn(s, 'Назад').click(); await opt('Тренажёрный зал'); await next.click(); assert.equal(await gym.count(), 0); await p.reload(); await title('Когда тренировки?'); assert.equal(await btn(box, '08:00').getAttribute('aria-pressed'), 'true'); ok('Две тренировки в день нажатиями; ответы переживают перезапуск'); await next.click();
+await title('Во сколько встаёшь?'); await btn(s, '06:30').click(); await move(); await title('Во сколько ложишься?'); await next.click();
+await title('Что мешает'); await s.locator('.opt').first().click(); await next.click(); await title('Сколько свободного'); await opt('1–2 часа'); await move();
+await title('Какой у тебя уровень'); await opt('Начинаю с нуля'); await move();
+await title('Какая цель'); await shot(p, 'q5-goal', true); await opt('Сделать свой проект'); await move();
+await title('Что ещё учесть?'); assert.equal((await next.textContent()).trim(), 'Пропустить'); await next.click(); await title('Как к тебе обращаться?'); await btn(s, 'Создать мой план').click();
+await p.clock.runFor(4000); await p.getByText('Цели этапа').first().waitFor(); await close(p); await shot(p, 'q6-home', true);
+let d = await db(p); const tr = d.schedule.filter(x => x.title === 'Единоборства').map(x => [x.start, x.duration, x.days.join('')]).sort();
+assert.deepEqual(tr, [['08:00', 90, '024'], ['18:00', 90, '024']]); assert.equal(d.meta.startDate, '2027-01-04'); assert.equal(d.meta.answers.age, '16'); assert.ok(d.goals.some(g => g.main && g.title.startsWith('Сделать свой проект'))); assert.equal(d.meta.answers.selfDisc, undefined);
+ok('План создан без единого введённого символа, старт 4 января');
+for (const t of ['Привычки', 'Расписание', 'Прогресс', 'Профиль']) await tab(p, t); await p.getByText('Мой профиль').waitFor();
+await p.locator('.item', { hasText: 'Пройти квиз заново' }).click(); await btn(p, 'Начать').click(); for (let i = 0; i < 30 && await s.count(); i++) { await next.click(); await p.waitForTimeout(15); }
+await p.clock.runFor(4000); await p.getByText('Цели этапа').first().waitFor(); await p.waitForTimeout(300); const e = await db(p); assert.deepEqual(e.meta.answers, d.meta.answers); assert.equal(e.schedule.filter(x => x.title === 'Единоборства').length, 2); ok('Повторный квиз сохраняет ответы');
+await c.close();
+assert.deepEqual(outside, []); assert.deepEqual(errors.filter(x => !/sw\.js/.test(x)), []); assert.deepEqual([...new Set(latin)].filter(x => x !== 'FORGED'), []);
+console.log('\nБыстрый квиз: всё пройдено'); process.exit(0);

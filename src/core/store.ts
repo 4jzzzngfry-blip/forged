@@ -200,13 +200,14 @@ export const actions = {
   chooseStart: (startDate: string) => update(s => setMeta(s, { startDate })),
   promise: (promise: string) => update(s => setMeta(s, { promise })),
 
-  startSurvey: (retake: boolean) => update(s => ({ ...s, draft: { answers: retake ? s.meta.answers : {}, index: 0, started: true } })),
-  draft: (answers: Record<string, any>, index: number) => update(s => ({ ...s, draft: { answers, index, started: true } })),
+  startSurvey: (retake: boolean, full = false) => update(s => ({ ...s, draft: { answers: retake ? s.meta.answers : {}, index: 0, started: true, full } })),
+  fullSurvey: () => update(s => ({ ...s, draft: { answers: s.draft?.answers ?? {}, index: 0, started: true, full: true } })),
+  draft: (answers: Record<string, any>, index: number) => update(s => ({ ...s, draft: { answers, index, started: true, full: s.draft?.full } })),
   cancelSurvey: () => update(s => ({ ...s, draft: null })),
 
   finishSurvey: () => update(s => {
     const raw = s.draft!.answers;
-    const answers = Object.fromEntries(visible(raw).map(q => [q.id, raw[q.id] ?? q.def]).filter(([, v]) => v !== undefined));
+    const answers = Object.fromEntries(visible(raw).map(q => [q.id, raw[q.id] ?? (s.draft!.full ? q.def : undefined)]).filter(([, v]) => v !== undefined));
     const retake = s.meta.onboarded;
     const params = deriveParams(answers);
     if (retake) {

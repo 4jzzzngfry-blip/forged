@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "test": "node --experimental-strip-types --no-warnings tests/plan.test.ts",
-    "test:e2e": "node tests/e2e.mjs && node tests/start.mjs && node tests/daily.mjs",
+    "test:e2e": "node tests/e2e.mjs && node tests/start.mjs && node tests/daily.mjs && node tests/quiz.mjs",
     "icons": "node tools/icons.mjs",
     "android:sync": "npm run build && npx cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleRelease"
