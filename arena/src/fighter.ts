@@ -103,6 +103,30 @@ export class Fighter {
     this.mats.skin.emissive.setRGB(.34 * this.flash, .05 * this.flash, .03 * this.flash);
     return landed;
   }
+  /** Спортивная форма вместо голого торса: цвет рисует шейдер по исходным точкам тела */
+  kit(color: string, skin: number, shorts = '#0e1a3f') {
+    this.dress({ skin, shorts, band: shorts, glove: '#10182f', hair: true, size: 1 }); this.gloves.forEach(g => { g.visible = false; }); const c = new T.Color(color), m = this.mats.skin, sh = this.at['upperarm01.L'], nk = this.at.neck01.y, u = { value: c }; m.roughness = .55; this.mats.boots.color.set('#1a2446');
+    m.onBeforeCompile = q => {
+      q.uniforms.kitC = u; q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=position;');
+      q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; uniform vec3 kitC;').replace('#include <map_fragment>', `#include <map_fragment>
+        float ax=abs(vRest.x), arm=distance(vec2(ax,vRest.y),vec2(${sh.x.toFixed(3)},${sh.y.toFixed(3)})); float col=${(nk + .012).toFixed(3)}-max(0.,.085-ax)*.55*step(0.,vRest.z);
+        float on=step(vRest.y,col)*step(${(this.at.root.y - .05).toFixed(3)},vRest.y)*(ax<${(sh.x + .02).toFixed(3)}?1.:step(arm,.17)); float hem=on*(smoothstep(.150,.153,arm)*step(${(sh.x + .02).toFixed(3)},ax)+smoothstep(col-.013,col-.010,vRest.y)*step(ax,.1));
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(kitC*(.82+.18*diffuseColor.r),vec3(.92),clamp(hem,0.,1.)),on);`);
+    }; m.customProgramCacheKey = () => 'kit'; m.needsUpdate = true; return this;
+  }
+  /** Поза по суставам: j — точки в системе root, порядок как у MediaPipe */
+  follow(j: T.Vector3[], lift = 0, ground = true) {
+    const b = this.b, c = j[11].clone().add(j[12]).multiplyScalar(.5), h = j[23].clone().add(j[24]).multiplyScalar(.5), up = c.clone().sub(h).normalize(), hip = j[23].clone().sub(j[24]).normalize(), sh = j[11].clone().sub(j[12]).normalize();
+    for (const k in b) b[k].quaternion.copy(this.rest[k]); const basis = (l: T.Vector3) => { const f = l.clone().cross(up).normalize(); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(up.clone().cross(f).normalize(), up, f)); }, q1 = basis(hip), q2 = basis(sh);
+    b.root.position.copy(h); b.root.quaternion.copy(q1); const tw = q1.clone().invert().multiply(q2), half = new T.Quaternion().slerp(tw, .5); b.spine04.quaternion.premultiply(half); b.spine02.quaternion.premultiply(half); const f = V(0, 0, 1).applyQuaternion(q2), nod = Math.asin(Math.max(-1, Math.min(1, f.y))); b.neck01.quaternion.setFromEuler(new T.Euler(nod * .5, 0, 0)); b.head.quaternion.setFromEuler(new T.Euler(nod * .4, 0, 0)); this.root.updateMatrixWorld(true);
+    const Q = this.root.getWorldQuaternion(new T.Quaternion()), seg = (n: string, e: string, d: T.Vector3) => { const o = b[n].getWorldPosition(V()); this.turn(b[n], new T.Quaternion().setFromUnitVectors(b[e].getWorldPosition(V()).sub(o).normalize(), d.applyQuaternion(Q).normalize())); };
+    for (const [i, x] of [[0, 'L'], [1, 'R']] as const) {
+      const up2 = j[13 + i].clone().sub(j[11 + i]), hi = Math.max(0, up2.y) / (up2.length() || 1); if (hi > 0 && b[`clavicle.${x}`]) this.turn(b[`clavicle.${x}`], new T.Quaternion().setFromAxisAngle(f.clone().applyQuaternion(Q), (i ? -1 : 1) * hi * .4));
+      seg(`upperarm01.${x}`, `lowerarm01.${x}`, up2); seg(`lowerarm01.${x}`, `wrist.${x}`, j[15 + i].clone().sub(j[13 + i])); seg(`upperleg01.${x}`, `lowerleg01.${x}`, j[25 + i].clone().sub(j[23 + i])); const shin = j[27 + i].clone().sub(j[25 + i]), tilt = shin.clone().normalize(); seg(`lowerleg01.${x}`, `foot.${x}`, shin); if (tilt.y < -.86) this.level(`foot.${x}`, Math.atan2(f.x, f.z) * .6);
+    }
+    if (ground) { const w = this.root.getWorldPosition(V()).y, low = Math.min(b['foot.L'].getWorldPosition(V()).y, b['foot.R'].getWorldPosition(V()).y) - w; b.root.position.y += this.at['foot.L'].y - low + lift; this.root.updateMatrixWorld(true); }
+  }
+  wrist(i: 0 | 1, v = V()) { return this.root.worldToLocal(this.b[i ? 'wrist.R' : 'wrist.L'].getWorldPosition(v)); }
   private point(n: string, to: T.Vector3) { const b = this.b[n], c = b.children.find(x => (x as T.Bone).isBone)!, o = b.getWorldPosition(V()), q = new T.Quaternion().setFromUnitVectors(c.getWorldPosition(V()).sub(o).normalize(), to.clone().sub(o).normalize()); this.turn(b, q); }
   private turn(b: T.Object3D, q: T.Quaternion) { const w = b.getWorldQuaternion(new T.Quaternion()).premultiply(q), p = b.parent!.getWorldQuaternion(new T.Quaternion()).invert(); b.quaternion.copy(p.multiply(w)); b.updateMatrixWorld(true); }
   /** Двухзвенная рука или нога до точки, pole — куда смотрит локоть или колено */

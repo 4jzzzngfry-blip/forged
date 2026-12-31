@@ -27,3 +27,8 @@ export function demo(cv: HTMLCanvasElement, id: MoveId, phase: number, color = '
   c.clearRect(0, 0, W, W);
   skeleton(c, project(figure(id, phase), VIEW[id]), q => [q.x * W, q.y * W], W * .035, color, W * .055, true);
 }
+/** То же для видов спорта: готовая поза */
+export function demoPose(cv: HTMLCanvasElement, w: P[], color: string) {
+  const r = Math.min(3, devicePixelRatio || 1), n = cv.clientWidth || 60; if (cv.width !== Math.round(n * r)) cv.width = cv.height = Math.round(n * r);
+  const c = cv.getContext('2d')!, W = cv.width; c.clearRect(0, 0, W, W); skeleton(c, project(w, { yaw: .45, s: .42, cx: .5, cy: .95 }), q => [q.x * W, q.y * W], W * .035, color, W * .05, true);
+}

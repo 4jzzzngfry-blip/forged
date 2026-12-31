@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && vite build -c arena/vite.config.ts",
     "preview": "vite preview --host",
-    "test": "node --experimental-strip-types --no-warnings tests/plan.test.ts && node --experimental-strip-types --no-warnings tests/arena.test.ts",
+    "test": "node --experimental-strip-types --no-warnings tests/plan.test.ts && node --experimental-strip-types --no-warnings tests/arena.test.ts && node --experimental-strip-types --no-warnings tests/sports.test.ts",
     "test:e2e": "node tests/e2e.mjs && node tests/start.mjs && node tests/daily.mjs && node tests/quiz.mjs && node tests/arena.mjs",
     "icons": "node tools/icons.mjs",
     "android:sync": "npm run build && npx cap sync android",

@@ -26,6 +26,7 @@ export const sfx = {
   hit: (combo: number) => { tone(170, 50, .16, 'square', .25); tone(420 + Math.min(combo, 14) * 45, 520 + Math.min(combo, 14) * 45, .1, 'triangle', .3, .02); },
   crit: () => { tone(220, 40, .25, 'sawtooth', .3); [660, 880, 1320].forEach((f, i) => tone(f, f, .12, 'triangle', .3, i * .05)); },
   miss: () => tone(200, 90, .25, 'sine', .3),
+  step: () => noise(.05, 260, .9, .3, 110),
   tick: () => tone(700, 700, .09, 'triangle', .35),
   go: () => tone(1100, 1100, .35, 'triangle', .4),
   win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, .3, 'triangle', .35, i * .11)),

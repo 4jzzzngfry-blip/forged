@@ -42,7 +42,7 @@ export function Profile() {
         <Row icon={<HeartHandshake size={21} />} t="Мои ответы" sub="Всё, что ты рассказал о себе" on={() => setV('answers')} />
       </div>
       <button className="btn danger" onClick={reset}><Trash2 size={19} />Стереть все данные</button>
-      <p className="center dim xs">FORGED 2.3. Работает без интернета, аккаунта и подписок.</p>
+      <p className="center dim xs">FORGED 2.4. Работает без интернета, аккаунта и подписок.</p>
       {v === 'info' && <Info onClose={close} />}
       {v === 'promise' && <Promise2 onClose={close} />}
       {v === 'goals' && <Full title="Мои цели" onClose={close}><GoalList /></Full>}

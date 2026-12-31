@@ -25,7 +25,7 @@ export class Smooth {
   push(f: Frame): Frame {
     const l = this.last;
     if (!l || f.t - l.t > 400) return this.last = f;
-    const mix = (n: P[], o: P[], k: number) => n.map((a, i) => { const b = o[i], g = clamp(.45 + Math.hypot(a.x - b.x, a.y - b.y) * k, .45, 1), m = (x: number, y: number) => y + (x - y) * g; return { x: m(a.x, b.x), y: m(a.y, b.y), z: m(a.z, b.z), v: m(a.v, b.v) }; });
+    const mix = (n: P[], o: P[], k: number) => n.map((a, i) => { const b = o[i], arm = i >= LE && i <= RW, g = clamp((arm ? .72 : .5) + Math.hypot(a.x - b.x, a.y - b.y) * k, .45, 1), m = (x: number, y: number) => y + (x - y) * g; return { x: m(a.x, b.x), y: m(a.y, b.y), z: m(a.z, b.z), v: a.v }; });
     return this.last = { t: f.t, p: mix(f.p, l.p, 9), w: mix(f.w, l.w, 4) };
   }
 }

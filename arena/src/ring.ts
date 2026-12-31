@@ -23,17 +23,17 @@ export class Ring {
   }
   get canvas() { return this.gl.domElement; }
   async load(l: Look) { if (!this.foe) { const f = new Fighter(await preload()); this.foe = f; this.scene.add(f.root); } this.foe.dress(l); this.foe.root.position.set(0, 0, -.12); }
-  size(w: number, h: number) { this.wh = [w, h]; this.gl.setPixelRatio(Math.min(this.lite ? 1 : 1.75, devicePixelRatio || 1)); this.gl.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w < h ? 58 : 46; this.cam.updateProjectionMatrix(); }
+  size(w: number, h: number) { this.wh = [w, h]; this.gl.setPixelRatio(Math.min(this.lite ? 1 : 1.5, devicePixelRatio || 1)); this.gl.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w < h ? 58 : 46; this.cam.updateProjectionMatrix(); }
   burst(p: T.Vector3, n: number) { const a = this.sparks.geometry.attributes.position; this.vel = []; for (let i = 0; i < a.count; i++) { if (i < n) a.setXYZ(i, p.x, p.y, p.z); else a.setXYZ(i, 0, -9, 0); this.vel.push((Math.random() - .5) * 3.4, Math.random() * 2.6, Math.random() * 2); } a.needsUpdate = true; this.life = 1; }
   kick(k: number) { this.shake = Math.max(this.shake, k); }
   /** look: где голова игрока; hands: перчатки в координатах вида, 0–1 — вытянута ли рука */
   /** Слабый телефон: меньше точек и без теней, зато без рывков */
-  private pace(dt: number) { this.avg += (dt * 1000 - this.avg) * .02; if (!this.lite && this.avg > 34) { this.lite = true; this.spot.castShadow = false; this.size(this.wh[0], this.wh[1]); } }
+  private pace(dt: number) { this.avg += (dt * 1000 - this.avg) * .02; if (!this.lite && this.avg > 27) { this.lite = true; this.spot.castShadow = false; this.size(this.wh[0], this.wh[1]); } }
   frame(dt: number, look: { x: number; y: number }, hands: { x: number; y: number; k: number; roll: number }[]) {
     this.pace(dt); const c = this.cam; this.shake *= Math.exp(-9 * dt);
     const fd = this.foe?.fallen ?? 0; this.low += (this.floor - this.low) * Math.min(1, dt * 5); const to = this.eye.clone().add(new T.Vector3(look.x, look.y - this.low * .95 + fd * .15, fd * .75)); c.position.lerp(to, Math.min(1, dt * 14)); c.position.x += (Math.random() - .5) * this.shake * .07; c.position.y += (Math.random() - .5) * this.shake * .07;
     c.lookAt(c.position.x * .35, this.aim + look.y * .5 - fd * .85 + this.low * .1, 0); c.rotateZ(-look.x * .16 + this.low * .22); c.updateMatrixWorld();
-    hands.forEach((h, i) => { const g = this.me[i], p = new T.Vector3(h.x, h.y, -.52 - h.k * .6).applyMatrix4(c.matrixWorld); g.position.lerp(p, Math.min(1, dt * 30)); g.quaternion.copy(c.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(.95 * (1 - h.k), Math.PI + (i ? -1 : 1) * .3 * (1 - h.k), h.roll))); });
+    hands.forEach((h, i) => { const g = this.me[i], p = new T.Vector3(h.x, h.y, -.52 - h.k * .6).applyMatrix4(c.matrixWorld); g.position.lerp(p, Math.min(1, dt * 48)); g.quaternion.copy(c.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(.95 * (1 - h.k), Math.PI + (i ? -1 : 1) * .3 * (1 - h.k), h.roll))); });
     if (this.life > 0) { this.life -= dt * 2.2; const a = this.sparks.geometry.attributes.position; for (let i = 0; i < a.count; i++) { this.vel[i * 3 + 1] -= 6 * dt; a.setXYZ(i, a.getX(i) + this.vel[i * 3] * dt, a.getY(i) + this.vel[i * 3 + 1] * dt, a.getZ(i) + this.vel[i * 3 + 2] * dt); } a.needsUpdate = true; } (this.sparks.material as T.PointsMaterial).opacity = Math.max(0, this.life);
     this.dust.rotation.y += dt * .02; this.spot.intensity = 60 + this.shake * 25; this.gl.render(this.scene, c);
   }

@@ -42,7 +42,7 @@ export function Home({ openPlan }: { openPlan: () => void }) {
   const needCopy = n > 7 && (!lastCopy || Date.now() - lastCopy > 14 * 864e5);
   const streak = dayStreak(s, today).cur;
 
-  const arena = !native && <button className="item tap" style={{ background: 'linear-gradient(120deg, rgba(47,107,255,.5), rgba(47,107,255,.16))', borderColor: 'rgba(143,180,255,.4)' }} onClick={openArena}><span className="ico"><Swords size={21} /></span><span className="body"><span className="ttl" style={{ display: 'block' }}>Арена</span><span className="tag">Бокс, где камера видит твои удары</span></span><ChevronRight size={20} /></button>;
+  const arena = !native && <button className="item tap" style={{ background: 'linear-gradient(120deg, rgba(47,107,255,.5), rgba(47,107,255,.16))', borderColor: 'rgba(143,180,255,.4)' }} onClick={openArena}><span className="ico"><Swords size={21} /></span><span className="body"><span className="ttl" style={{ display: 'block' }}>Арена</span><span className="tag">Бокс и 9 видов спорта перед камерой</span></span><ChevronRight size={20} /></button>;
   return (
     <main className="page">
       <header className="row between">
