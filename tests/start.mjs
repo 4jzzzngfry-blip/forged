@@ -39,9 +39,9 @@ const tab = (p, n) => p.locator('.nav').getByRole('button', { name: n }).click()
 const db = p => p.evaluate(() => new Promise(r => { const q = indexedDB.open('forged'); q.onsuccess = () => { const t = q.result.transaction(['kv', 'days']), o = {}; for (const k of ['meta', 'habits', 'schedule', 'goals', 'plan', 'log']) t.objectStore('kv').get(k).onsuccess = e => o[k] = e.target.result; t.objectStore('days').getAll().onsuccess = e => o.days = e.target.result; t.oncomplete = () => { q.result.close(); r(o); }; }; }));
 
 let { c, p } = await launch('2026-12-31T00:58:00+03:00');
-await p.goto(URL_); await p.getByText('Твоя новая версия начинается 1 января.').waitFor(); await p.getByText('31 декабря 2027').waitFor(); await shot(p, 's1-welcome', true);
+await p.goto(URL_); await p.getByText('Твоя новая версия начинается 4 января.').waitFor(); await p.getByText('3 января 2028').waitFor(); await shot(p, 's1-welcome', true);
 await p.getByRole('tab', { name: 'Сегодня' }).click(); await p.getByText('30 декабря 2027').waitFor(); await p.getByRole('tab', { name: 'Другая дата' }).click(); await p.locator('input[type=date]').fill('2027-01-10'); await p.getByText('9 января 2028').waitFor();
-await p.getByRole('tab', { name: '1 января' }).click(); ok('Старт: 1 января предложено само, даты можно менять');
+await p.locator('input[type=date]').fill('2027-01-01'); await p.getByText('31 декабря 2027').waitFor(); ok('Старт: 4 января предложено само, даты можно менять');
 await btn(p, 'НАЧАТЬ МОЮ ТРАНСФОРМАЦИЮ').click();
 const seen = [];
 for (let n = 0; n < 60 && await p.locator('.survey').count(); n++) {
@@ -77,6 +77,15 @@ assert.equal(Object.keys(d.days.find(x => x.date === '2027-01-01').sessions).fil
 const first = d.habits.map(h => h.from).sort()[0];
 await p.locator('.item', { hasText: 'Настройки' }).first().click(); await p.locator('input[type=date]').fill('2027-01-05'); await btn(p, 'Изменить').click(); await close(p); await tab(p, 'Главная'); await p.getByText('4 дня').first().waitFor();
 await btn(p, 'Не ждать, начать сегодня').click(); await btn(p, 'Начать сегодня').click(); await p.waitForFunction(() => document.querySelector('.hero .num')?.textContent.startsWith('1/')); await p.waitForTimeout(300); d = await db(p); assert.equal(d.habits.map(h => h.from).sort()[0], first); ok('Дату старта можно перенести вперёд и вернуть');
+await tab(p, 'Расписание'); await p.getByText('Написать своё расписание').click(); const T = p.getByLabel('Расскажи о своём дне');
+await T.fill('люблю спорт'); await btn(p, 'Собрать расписание').click(); await p.getByText('Не вижу времени').waitFor();
+await T.fill('Встаю в 6:30, школа с 8 до 14:00, зал в 15:30 по пн ср и пт, бокс с 18:00 до 19:30 каждый день, английский в 20:00, завтра в 17 врач, спать в 11'); await btn(p, 'Собрать расписание').click();
+await p.getByText('поставил будни').waitFor(); await shot(p, 's9-compose', true); await btn(p, 'Сохранить расписание').click(); await p.waitForTimeout(400); d = await db(p); await shot(p, 's10-week', true);
+const it = t => d.schedule.filter(x => x.title === t).map(x => [x.category, x.start, x.duration, x.days?.join('') ?? x.date, !!x.fixed]);
+assert.deepEqual(it('Зал'), [['workout', '15:30', 60, '024', false]]); assert.deepEqual(it('Бокс'), [['workout', '18:00', 90, '0123456', false]]); assert.deepEqual(it('Английский'), [['study', '20:00', 60, '01234', false]]);
+assert.deepEqual(it('Врач'), [['personal', '17:00', 60, '2027-01-02', false]]); assert.deepEqual([d.plan.params.wake, d.plan.params.bed, d.meta.answers.busyStart, d.meta.answers.busyEnd], ['06:30', '23:00', '08:00', '14:00']);
+await p.getByText('Написать своё расписание').click(); await p.getByLabel('Расскажи о своём дне').fill('бокс в 19:00 по вт и чт'); await btn(p, 'Собрать расписание').click(); await btn(p, 'Сохранить расписание').click(); await p.waitForTimeout(400); d = await db(p);
+assert.deepEqual(it('Бокс'), [['workout', '19:00', 60, '13', false]]); assert.equal(it('Врач').length, 1); assert.equal(it('Зал').length, 1); ok('Расписание собирается из рассказа о дне и меняется новой фразой');
 await c.close();
 assert.deepEqual(outside, []); assert.deepEqual(errors.filter(x => !/sw\.js/.test(x)), []);
 assert.deepEqual([...new Set(latin)].filter(x => x !== 'FORGED'), []);

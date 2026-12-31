@@ -13,7 +13,7 @@ export function Welcome() {
   const ny = nextNewYear(today);
   const [picked, setFrom] = useState(state.meta.startDate > today ? state.meta.startDate : diffDays(today, ny) <= 31 ? ny : today);
   const from = picked < today ? today : picked;
-  const [other, setOther] = useState(from !== today && from !== ny);
+  const [other, setOther] = useState(from !== today && (from !== ny || diffDays(today, ny) > 60));
   const start = () => { actions.chooseStart(from); actions.promise(text.trim() || DEFAULT); actions.startSurvey(false); };
   return (
     <main className="app welcome">
@@ -31,7 +31,7 @@ export function Welcome() {
         </div>
       </div>
       <section className="stack"><span className="mut sm">Когда начинаем?</span>
-        <Seg value={other ? 'other' : from === today ? 'today' : 'ny'} set={v => { setOther(v === 'other'); if (v !== 'other') setFrom(v === 'today' ? today : ny); }} options={[...(today === ny ? [] : [['ny', '1 января'] as ['ny', string]]), ['today', 'Сегодня'], ['other', 'Другая дата']]} />
+        <Seg value={other ? 'other' : from === today ? 'today' : 'ny'} set={v => { setOther(v === 'other'); if (v !== 'other') setFrom(v === 'today' ? today : ny); }} options={[...(today === ny || diffDays(today, ny) > 60 ? [] : [['ny', fmt(ny)] as ['ny', string]]), ['today', 'Сегодня'], ['other', 'Другая дата']]} />
         {other && <Field label="Дата начала"><input className="inp" type="date" min={today} max={addDays(today, 365)} value={from} onChange={e => { const d = e.target.value; if (d >= today && d <= addDays(today, 365)) setFrom(d); }} /></Field>}
       </section>
       <label className="card promise stack">

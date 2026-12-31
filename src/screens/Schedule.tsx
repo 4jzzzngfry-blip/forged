@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarPlus, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react';
+import { CalendarPlus, ChevronLeft, ChevronRight, Plus, Trash2, WandSparkles } from 'lucide-react';
 import type { Category, ScheduleItem } from '../core/types.ts';
 import { actions, getSnap, itemsFor, rangeStat, useApp } from '../core/store.ts';
 import { MONTHS, MONTHS_SHORT, WD, addDays, dayNumber, daysText, endDate, fmt, fmtFull, parse, stageOf, todayIso, weekStart, weekday } from '../core/dates.ts';
@@ -7,6 +7,7 @@ import { CATEGORY, uid } from '../core/plan.ts';
 import { STAGES } from '../data/areas.ts';
 import { Bar, Days, Empty, Field, Seg, Sheet, Toggle, ask, toast } from '../ui/kit.tsx';
 import { HeatKey, heat } from '../ui/charts.tsx';
+import { Compose } from './Compose.tsx';
 import { DaySheet, ItemRow } from './rows.tsx';
 import { exportIcs } from '../platform/backup.ts';
 import { askPermission } from '../platform/notify.ts';
@@ -19,7 +20,7 @@ export const programMonths = (start: string) => { const out: string[] = []; for 
 
 export function Schedule() {
   const { state: s, today } = useApp();
-  const [tab, setTab] = useState<'week' | 'month' | 'year'>('week');
+  const [tab, setTab] = useState<'week' | 'month' | 'year'>('week'), [compose, setCompose] = useState(false);
   const [date, setDate] = useState(today), [cat, setCat] = useState<Category | 'all'>('all');
   const [edit, setEdit] = useState<ScheduleItem | 'new' | null>(null), [day, setDay] = useState<string | null>(null);
   const ws = weekStart(date), month = date.slice(0, 7);
@@ -30,6 +31,8 @@ export function Schedule() {
   return (
     <main className="page">
       <header className="row between"><h1>Расписание</h1><button className="btn small" onClick={() => setEdit('new')}><Plus size={18} />Добавить</button></header>
+      <button className="card hero row tap" style={{ width: '100%' }} onClick={() => setCompose(true)}><span className="ico" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}><WandSparkles size={21} /></span><span className="grow"><b style={{ display: 'block' }}>Написать своё расписание</b><span className="sm" style={{ opacity: .88 }}>Расскажи о своём дне, приложение всё расставит</span></span><ChevronRight size={20} /></button>
+      {compose && <Compose onClose={() => setCompose(false)} />}
       <Seg value={tab} set={setTab} options={[['week', 'Неделя'], ['month', 'Месяц'], ['year', '365 дней']]} />
 
       {tab !== 'year' && <>

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronRight, HardDriveDownload, NotebookPen, Play, Plus, Rocket, Trophy } from 'lucide-react';
+import { Check, ChevronRight, HardDriveDownload, NotebookPen, Play, Plus, Rocket, Trophy, WandSparkles } from 'lucide-react';
 import { actions, counted, dayStat, dayStreak, habitsFor, itemsFor, tasksFor, useApp } from '../core/store.ts';
 import { TOTAL_DAYS, WD, addDays, dayNumber, daysWord, duration, weekStart, weekday, endDate, fmt, fmtFull, fromMin, stageOf, toMin } from '../core/dates.ts';
 import { STAGES } from '../data/areas.ts';
-import { Bar, Empty, Ring, ask, toast } from '../ui/kit.tsx';
+import { Bar, Empty, Field, Ring, ask, toast } from '../ui/kit.tsx';
 import { Flight } from '../ui/Rocket.tsx';
 import { DaySheet, HabitRow, ItemRow, TaskRow, TaskSheet, celebrate } from './rows.tsx';
 import { diaryText, lastTime } from './Diary.tsx';
+import { Compose } from './Compose.tsx';
 import { Recap, lastWeek } from './Recap.tsx';
 import { startTimer } from '../ui/Timer.tsx';
 import { HabitDetail } from './Habits.tsx';
@@ -131,6 +132,7 @@ function NowCard() {
 
 function Countdown({ n, openPlan }: { n: number; openPlan: () => void }) {
   const { state: s, today } = useApp();
+  const [compose, setCompose] = useState(false);
   const d = s.meta.startDate, first = itemsFor(s, d).filter(x => x.category !== 'reminder');
   const now = async () => { if (await ask('Начать сегодня?', `Сегодня станет первым днём, а программа закончится ${fmt(endDate(today), true)}.`, 'Начать сегодня')) { actions.startDate(today); toast('Поехали! Это твой первый день'); } };
   return <>
@@ -144,6 +146,9 @@ function Countdown({ n, openPlan }: { n: number; openPlan: () => void }) {
       {first.map(x => <div className="item" key={x.id}><b className="num" style={{ fontSize: 14 }}>{x.start}</b><span className="dot" style={{ background: `var(--${x.category})` }} /><span className="body ttl">{x.title}</span></div>)}
       {habitsFor(s, d).map(h => <div className="item" key={h.id}><span className="body ttl">{h.title}</span><span className="tag">привычка</span></div>)}
     </section>
+    <button className="btn" onClick={() => setCompose(true)}><WandSparkles size={19} />Написать своё расписание</button>
+    {compose && <Compose onClose={() => setCompose(false)} />}
+    <Field label="Дата старта"><input className="inp" type="date" min={today} max={addDays(today, 365)} value={d} onChange={e => { const v = e.target.value; if (v >= today && v <= addDays(today, 365) && v !== d) { actions.startDate(v); toast(`Старт перенесён на ${fmt(v)}`); } }} /></Field>
     <button className="btn ghost" onClick={now}>Не ждать, начать сегодня</button>
   </>;
 }

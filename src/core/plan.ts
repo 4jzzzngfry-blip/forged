@@ -157,7 +157,10 @@ export function buildSchedule(p: PlanParams, a: Answers): ScheduleItem[] {
 
   const mine = ownTraining(a), extra = slotsOf(a, 'busyMore');
   for (const x of mine) add({ title: x.name.trim(), category: 'workout', start: x.time, duration: x.min, days: [...x.days], before: 30, note: 'Твоя тренировка. Разминка в начале, заминка в конце.' });
-  for (const x of extra) add({ title: x.name.trim(), category: /репетит|курс|урок|язык|англ|школ|уч[её]б|подготов|лекц|матем|физик/i.test(x.name) ? 'study' : 'personal', start: x.time, duration: x.min, days: [...x.days], fixed: true, before: 30 });
+  for (const x of extra) {
+    const k = x.kind ?? 'busy', cat = k === 'busy' ? /репетит|курс|урок|язык|англ|школ|уч[её]б|подготов|лекц|матем|физик/i.test(x.name) ? 'study' : 'personal' : k;
+    add({ title: x.name.trim(), category: cat, start: x.time, duration: x.min, days: [...x.days], fixed: k === 'busy', before: k === 'busy' ? 30 : 10 });
+  }
 
   const freeAt = vals(a, 'freeAt');
   const pref = freeAt.includes('evening') ? 18 * 60 + 30 : freeAt.includes('day') ? 14 * 60 : freeAt.includes('morning') ? wake + 45 : 18 * 60 + 30;

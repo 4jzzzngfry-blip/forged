@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { AppState, DayRecord, DiaryEntry, Habit, LogEntry, Meta, PlanParams, ScheduleItem, Settings, Task } from './types.ts';
 import { loadAll, saveDiff } from './db.ts';
-import type { SlotsValue } from './slots.ts';
+import { slotsOf, type DaySlot, type SlotsValue } from './slots.ts';
 import { TOTAL_DAYS, addDays, dayNumber, diffDays, endDate, stageOf, todayIso, weekday } from './dates.ts';
 import { buildGoals, buildHabits, buildPlan, buildSchedule, deriveParams, generateTasks, uid } from './plan.ts';
 import { visible } from '../data/questions.ts';
@@ -182,6 +182,21 @@ export function tick() { if (ready && todayIso() !== today) { rollover(); emit()
 export const actions = {
   settings: (p: Partial<Settings>) => update(s => setMeta(s, { settings: { ...s.meta.settings, ...p } })),
   info: (x: { name: string; age: string; future: string }) => update(s => logged(setMeta(s, { answers: { ...s.meta.answers, ...x } }), 'system', 'Изменена личная информация')),
+  /** Расписание, которое пользователь написал словами: план перестраивается вокруг него */
+  compose: (x: { slots: DaySlot[]; wake: string; bed: string; busy: [string, string] | null }) => update(s => {
+    const a = s.meta.answers, weekly = x.slots.filter(y => !y.date).map(({ guess: _g, date: _d, ...y }) => y);
+    const train = weekly.filter(y => y.kind === 'workout'), n = train.reduce((k, y) => k + y.days.length, 0);
+    const answers = {
+      ...a, wake: x.wake, bed: x.bed, ...(x.busy ? { busyStart: x.busy[0], busyEnd: x.busy[1] } : {}),
+      trainAt: { days: [], time: '18:00', ...a.trainAt, text: '', slots: train }, busyMore: { days: [], time: '', text: '', slots: weekly.filter(y => y.kind !== 'workout') },
+      ...(train.length && a.sportNow?.v?.[0] === 'never' ? { sportNow: { v: ['some'] } } : {}),
+    };
+    const p = s.plan!.params;
+    const params = { ...p, wake: x.wake, bed: x.bed, workoutsPerWeek: n || (slotsOf(a, 'trainAt').length ? 3 : p.workoutsPerWeek) };
+    const once: ScheduleItem[] = x.slots.filter(y => y.date).map(y => ({ id: uid(), title: y.name.trim(), category: y.kind === 'busy' ? 'personal' : y.kind, start: y.time, duration: y.min, date: y.date, reminder: true, before: 10, source: 'user', note: '' }));
+    const b = applyPlan(setMeta(s, { answers }), params);
+    return logged({ ...b, schedule: [...once, ...b.schedule] }, 'schedule', 'Расписание собрано по твоему описанию');
+  }),
   chooseStart: (startDate: string) => update(s => setMeta(s, { startDate })),
   promise: (promise: string) => update(s => setMeta(s, { promise })),
 

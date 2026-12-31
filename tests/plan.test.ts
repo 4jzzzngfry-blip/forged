@@ -3,7 +3,7 @@ import { bedTargets, buildGoals, buildHabits, buildPlan, buildSchedule, derivePa
 import { addDays, dayNumber, endDate, stageOf, toMin } from '../src/core/dates.ts';
 import { QUESTIONS } from '../src/data/questions.ts';
 
-import { parseSlots } from '../src/core/slots.ts';
+import { parseDay, parseSlots } from '../src/core/slots.ts';
 
 const start = '2027-01-01';
 const c = (...v: string[]) => ({ v });
@@ -80,4 +80,14 @@ for (const [t, ...want] of [
   ['Репетитор по математике вт 16:00-17:30', 'Репетитор по математике 1 16:00 90'],
   ['люблю спорт'],
 ]) assert.deepEqual(say(t), want, t);
+const day = (t: string) => { const r = parseDay(t, '2027-01-04'); return [r.wake ?? '', r.bed ?? '', r.busy?.join('-') ?? '', ...r.slots.map(x => `${x.kind} ${x.name} ${x.date ?? x.days.join('')} ${x.time} ${x.min}`)]; };
+assert.deepEqual(day('Встаю в 7, школа с 8:30 до 15:00, в 16 английский, в 18 бокс, ложусь спать в 23'), ['07:00', '23:00', '08:30-15:00', 'study Английский 01234 16:00 60', 'workout Бокс 01234 18:00 60']);
+assert.deepEqual(day('просыпаюсь в 6:30\nучёба с 8 до 14\nзал в 16:00 пн ср пт\nуроки в 20:00 на 1 час\nотбой в 22:30'), ['06:30', '22:30', '08:00-14:00', 'workout Зал 024 16:00 60', 'study Уроки 01234 20:00 60']);
+assert.deepEqual(day('по выходным встаю в 10, футбол в 12. Уроки в 20:00'), ['', '', '', 'workout Футбол 56 12:00 60', 'study Уроки 01234 20:00 60']);
+assert.deepEqual(day('Понедельник:\nзал в 16:00\nбокс в 18:00\nВторник: английский в 17:00, бокс в 19:00'), ['', '', '', 'workout Зал 0 16:00 60', 'workout Бокс 0 18:00 60', 'study Английский 1 17:00 60', 'workout Бокс 1 19:00 60']);
+assert.deepEqual(day('по будням зал в 8 утра и бокс с 18:00 до 19:30'), ['', '', '', 'workout Зал 01234 08:00 60', 'workout Бокс 01234 18:00 90']);
+assert.deepEqual(day('в школу к 8, трени в 16 и в 19, домашка в 21'), ['', '', '08:00-15:00', 'workout Тренировка 01234 16:00 60', 'workout Тренировка 01234 19:00 60', 'study Домашка 01234 21:00 60']);
+assert.deepEqual(day('2 трени в день: утром зал, вечером бокс'), ['', '', '', 'workout Зал 01234 08:00 60', 'workout Бокс 01234 18:00 60']);
+assert.deepEqual(day('сплю с 23 до 7'), ['07:00', '23:00', '']);
+assert.deepEqual(day('завтра в 15:00 врач'), ['', '', '', 'personal Врач 2027-01-05 15:00 60']);
 console.log(`✓ Движок плана: 1500 анкет, ${checked} сгенерированных дней`);
