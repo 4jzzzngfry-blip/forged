@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronRight, HardDriveDownload, NotebookPen, Play, Plus, Rocket, Trophy, WandSparkles } from 'lucide-react';
+import { Check, ChevronRight, HardDriveDownload, NotebookPen, Play, Plus, Rocket, Swords, Trophy, WandSparkles } from 'lucide-react';
 import { actions, counted, dayStat, dayStreak, habitsFor, itemsFor, tasksFor, useApp } from '../core/store.ts';
 import { TOTAL_DAYS, WD, addDays, dayNumber, daysWord, duration, weekStart, weekday, endDate, fmt, fmtFull, fromMin, stageOf, toMin } from '../core/dates.ts';
 import { STAGES } from '../data/areas.ts';
@@ -11,7 +11,13 @@ import { Compose } from './Compose.tsx';
 import { Recap, lastWeek } from './Recap.tsx';
 import { startTimer } from '../ui/Timer.tsx';
 import { HabitDetail } from './Habits.tsx';
-import { exportJson } from '../platform/backup.ts';
+import { exportJson, native } from '../platform/backup.ts';
+
+/** Арена живёт рядом и сохраняется отдельно: без интернета открываем, только если она уже загружена */
+async function openArena() {
+  const have = await caches?.keys().then(k => k.some(x => x.startsWith('arena-'))).catch(() => false);
+  if (navigator.onLine || have) location.href = './arena/'; else toast('Для первого запуска Арены нужен интернет');
+}
 
 export function Home({ openPlan }: { openPlan: () => void }) {
   const { state: s, today } = useApp();
@@ -36,6 +42,7 @@ export function Home({ openPlan }: { openPlan: () => void }) {
   const needCopy = n > 7 && (!lastCopy || Date.now() - lastCopy > 14 * 864e5);
   const streak = dayStreak(s, today).cur;
 
+  const arena = !native && <button className="item tap" style={{ background: 'linear-gradient(120deg, rgba(47,107,255,.5), rgba(47,107,255,.16))', borderColor: 'rgba(143,180,255,.4)' }} onClick={openArena}><span className="ico"><Swords size={21} /></span><span className="body"><span className="ttl" style={{ display: 'block' }}>Арена</span><span className="tag">Бокс, где камера видит твои удары</span></span><ChevronRight size={20} /></button>;
   return (
     <main className="page">
       <header className="row between">
@@ -43,6 +50,7 @@ export function Home({ openPlan }: { openPlan: () => void }) {
         <button className="ib" aria-label="Заметка дня и день отдыха" onClick={() => setDay(true)}><NotebookPen size={20} /></button>
       </header>
 
+      {before && arena}
       {over ? <Finish /> : before ? <Countdown n={1 - n} openPlan={openPlan} /> : <section className="card hero stack" style={{ gap: 14 }}>
         <div className="row between">
           <div>
@@ -55,6 +63,7 @@ export function Home({ openPlan }: { openPlan: () => void }) {
         <WeekStrip open={setPast} />
         <button className="row tap" style={{ width: '100%', minHeight: 48, padding: '8px 12px', borderRadius: 14, background: 'rgba(255,255,255,.13)' }} aria-label="Посмотреть полный план" onClick={openPlan}><span className="grow sm"><b>Этап {stage.no}. {stage.title}</b><br /><span style={{ opacity: .85 }}>Посмотреть полный план</span></span><ChevronRight size={20} /></button>
       </section>}
+      {!before && arena}
       {!over && !before && <NowCard />}
       {recap && <button className="item tap" onClick={() => setShowRecap(true)}><span className="ico"><Trophy size={21} /></span><span className="body"><span className="ttl" style={{ display: 'block' }}>Итоги недели готовы</span><span className="tag">Выполнено {recap.r.pct}% плана</span></span><ChevronRight size={19} className="dim" /></button>}
       {!over && gap >= 2 && <section className="card stack"><h3>С возвращением!</h3><p className="mut sm">Пропуск {daysWord(gap)} не отменяет сделанного. Программа продолжается с дня {n}. Начни с одной привычки.</p></section>}

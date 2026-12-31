@@ -10,7 +10,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = Number(process.env.PORT ?? 4188);
 const SHOTS = process.env.SHOTS; if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
-const srv = createServer((q, r) => { const f = join('dist', q.url.split('?')[0] === '/' ? 'index.html' : decodeURIComponent(q.url.split('?')[0])); if (!existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': types[extname(f)] ?? 'text/plain' }).end(readFileSync(f)); });
+const srv = createServer((q, r) => { const f = join('dist', decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!existsSync(f)) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': types[extname(f)] ?? 'text/plain' }).end(readFileSync(f)); });
 await new Promise(r => srv.listen(PORT, r));
 const URL_ = `http://localhost:${PORT}/`, dir = mkdtempSync(join(tmpdir(), 'forged-'));
 const errors = [], outside = [];
@@ -65,6 +65,8 @@ ok('План создан без единого введённого симво�
 for (const t of ['Привычки', 'Расписание', 'Прогресс', 'Профиль']) await tab(p, t); await p.getByText('Мой профиль').waitFor();
 await p.locator('.item', { hasText: 'Пройти квиз заново' }).click(); await btn(p, 'Начать').click(); for (let i = 0; i < 30 && await s.count(); i++) { await next.click(); await p.waitForTimeout(15); }
 await p.clock.runFor(4000); await p.getByText('Цели этапа').first().waitFor(); await p.waitForTimeout(300); const e = await db(p); assert.deepEqual(e.meta.answers, d.meta.answers); assert.equal(e.schedule.filter(x => x.title === 'Единоборства').length, 2); ok('Повторный квиз сохраняет ответы');
+await p.reload(); await p.getByRole('button', { name: /^Арена/ }).waitFor(); await p.clock.runFor(600); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/f1.png` });
+await p.getByRole('button', { name: /^Арена/ }).click(); await p.locator('#fight').waitFor(); await p.getByRole('link', { name: 'Открыть план FORGED' }).click(); await p.getByRole('button', { name: /^Арена/ }).waitFor(); assert.deepEqual((await db(p)).meta.answers, d.meta.answers); ok('Из плана в Арену и обратно, данные на месте');
 await c.close();
 assert.deepEqual(outside, []); assert.deepEqual(errors.filter(x => !/sw\.js/.test(x)), []); assert.deepEqual([...new Set(latin)].filter(x => x !== 'FORGED'), []);
 console.log('\nБыстрый квиз: всё пройдено'); process.exit(0);

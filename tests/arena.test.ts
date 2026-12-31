@@ -55,3 +55,37 @@ const sc = new Scanner(), s2 = new Smooth(); let t = 0; const feed = (w: ReturnT
 feed(figure('jack', 0), 60); assert.equal(sc.step, 1); feed(figure('jack', .5, { feet: 0 }), 60); assert.equal(sc.step, 2); feed(figure('squat', .5, { depth: 95 }), 60); assert.equal(sc.step, 3);
 const r = sc.result('x'); assert.ok(Math.abs(r.squat - 95) < 8 && r.armL > 140 && r.armR > 140, JSON.stringify(r));
 console.log(`✓ Движок арены: счёт повторов, ошибки техники, бокс (${reps(g).length} ударов), скан тела`);
+
+/* Бой: удары, уклоны, правила */
+{
+  const { Reader, Bout, Rise, strength } = await import('../arena/src/fight.ts'); const { LS, RS, LH, RH, NOSE } = await import('../arena/src/body.ts');
+  type Do = 'jabL' | 'jabR' | 'hookL' | 'hookR' | 'rest' | 'drop' | 'raise';
+  /** Стойка и удары в сторону камеры: x игрока слева от него — плюс */
+  const pose = (d: Do, k: number) => {
+    const w = figure('box', 0), e = Math.sin(Math.min(1, k) * Math.PI), y = w[LS].y;
+    for (const s of [0, 1]) { const m = s ? -1 : 1, S = w[LS + s]; let q = [S.x - m * .1, y - .02, S.z - .24]; const me = d.endsWith(s ? 'R' : 'L');
+      if (d.startsWith('jab') && me) q = [q[0] - m * .06 * e, q[1], S.z - .24 - .29 * e];
+      if (d.startsWith('hook') && me) { const a = k < .35 ? k / .35 : Math.max(0, 1 - (k - .35) / .3), o = k < .35 ? 0 : k < .65 ? (k - .35) / .3 : 1 - (k - .65) / .35; q = [S.x + m * .2 * a - m * (.1 + .22 * o), y, S.z - .24 - .06 * o]; }
+      if (d === 'drop' || d === 'raise') { const u = d === 'drop' ? k : 1 - k; q = [S.x - m * .1 * (1 - u), y - .02 + .5 * u, S.z - .24 * (1 - u)]; }
+      w[LW + s] = { x: q[0], y: q[1], z: q[2], v: 1 }; w[LE + s] = { x: S.x + m * .07, y: (S.y + q[1]) / 2 + .12, z: (S.z + q[2]) / 2, v: 1 }; }
+    return w;
+  };
+  const go = (list: Do[], sec = .5, noise = .02) => { const r = new Reader(), sm = new Smooth(), out: string[] = []; let t = 1000; const step = (d: Do, k: number) => { const f = sm.push(frameOf(t += 1000 / 28, pose(d, k).map(p => ({ ...p, x: p.x + (Math.random() - .5) * noise, y: p.y + (Math.random() - .5) * noise, z: p.z + (Math.random() - .5) * noise * 1.5 })))); assert.equal(r.need(f), ''); for (const p of r.update(f)) out.push((p.kind === 'hook' ? 'hook' : 'jab') + 'LR'[p.hand]); }; for (let i = 0; i < 30; i++) step('rest', 0); for (const d of list) { const n = Math.round(sec * 28); for (let i = 0; i < n; i++) step(d, i / n); for (let i = 0; i < 7; i++) step('rest', 0); } return out; };
+  let good = 0, all = 0;
+  for (let n = 0; n < 30; n++) { const L: Do[] = ['jabL', 'jabR', 'jabL', 'jabL', 'hookR', 'hookL', 'jabR', 'hookR']; const o = go(L); assert.equal(o.map(x => x.slice(-1)).join(''), L.map(x => x.slice(-1)).join(''), `руки ${o}`); L.forEach((x, i) => { all++; if (o[i] === x) good++; }); }
+  assert.ok(good / all > .9, `тип удара ${good}/${all}`);
+  for (let n = 0; n < 60; n++) { assert.deepEqual(go(['rest', 'rest', 'rest', 'rest', 'rest', 'rest']), [], 'в стойке ударов нет'); const o = go(['drop', 'raise', 'drop', 'raise'], .4); assert.ok(o.length === 0, `опустил руки: ${o}`); }
+  // Уклон, нырок, блок
+  const r = new Reader(); const f0 = (dx: number, dy: number) => { const f = frameOf(0, pose('rest', 0)); f.p = f.p.map((q, i) => i < 23 ? { ...q, x: q.x - dx * .15, y: q.y + dy * .15 } : q); return f; };
+  for (let i = 0; i < 40; i++) r.update({ ...f0(0, 0), t: i * 36 }); assert.ok(r.block, 'блок'); assert.ok(Math.abs(r.x) < .05);
+  for (let i = 0; i < 10; i++) r.update({ ...f0(.6, 0), t: 1500 + i * 36 }); assert.ok(r.x > .34, `уклон вправо ${r.x}`); for (let i = 0; i < 10; i++) r.update({ ...f0(0, .8), t: 2000 + i * 36 }); assert.ok(r.y > .42, `нырок ${r.y}`);
+  void RS; void LH; void RH;
+  const up = new Rise(); for (let i = 0; i < 3; i++) for (const y of [-.4, .4]) { const f = frameOf(0, pose('rest', 0)); for (const k of [LW, RW]) f.p[k] = { ...f.p[k], y: f.p[NOSE].y + y }; up.update(f); } assert.equal(up.n, 3);
+  // Соперники проходимы: кто уходит от ударов и бьёт в открытого — побеждает, кто стоит — проигрывает
+  const play = (lvl: number, bot: 'pro' | 'mid' | 'idle' | 'block' | 'spam', sec = 180) => { const b = new Bout(strength(lvl)); let t = 0, next = 0, react = 0; const D = 1 / 30; while (!b.over && t < sec) { t += D; const a = b.attack, p = bot === 'pro' ? .93 : bot === 'mid' ? .6 : 0; if (a && a.t < D * 1.5) react = Math.random(); const dodge = a && react < p && a.t > .35; const hook = a?.kind.startsWith('hook'); b.update(D, { x: dodge && !hook ? .6 : 0, y: dodge && hook ? .7 : 0, block: bot === 'block' || bot === 'mid' }); if (b.down) b.rise(); if ((bot === 'spam' || (bot === 'pro' || bot === 'mid') && b.open) && t > next) { next = t + (bot === 'pro' ? .42 : .6); b.punch({ hand: b.call[b.step] ?? 0, kind: 'straight', score: 90 }); } } return b; };
+  const N = 40, wins = (l: number, bot: Parameters<typeof play>[1]) => Array.from({ length: N }, () => play(l, bot)).filter(b => b.over === 'win').length;
+  const w0 = wins(0, 'mid'), w5 = wins(5, 'pro'); assert.ok(w0 > N * .8, `новичок: ${w0}/${N}`); assert.ok(w5 > N * .5, `чемпион: ${w5}/${N}`); assert.equal(wins(0, 'idle'), 0);
+  assert.ok(Array.from({ length: 20 }, () => play(0, 'idle')).every(b => b.over === 'loss'), 'стоять и пропускать нельзя'); assert.ok(play(0, 'block').me > 0);
+  const s3 = wins(3, 'spam'); assert.ok(s3 < N * .5, `махать без защиты невыгодно: ${s3}/${N}`);
+  console.log(`✓ Бой: удары читаются (${Math.round(good / all * 100)}% верный тип), уклон, нырок, блок; побед у среднего игрока ${w0}/${N}, у сильного над чемпионом ${w5}/${N}`);
+}

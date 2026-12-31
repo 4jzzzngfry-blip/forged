@@ -1,7 +1,7 @@
 import type { Cue, MoveId, Scan } from './moves.ts';
 /** Всё хранится только на этом устройстве */
 export interface Best { reps: number; tech: number; n: number; cues: Partial<Record<Cue, number>>; last: number[] }
-export interface Save { xp: number; boss: number; hp: number; wins: number; days: string[]; scan?: Scan; first?: Scan; moves: Partial<Record<MoveId, Best>>; mute: boolean; today: [string, number]; seen: MoveId[] }
+export interface Save { xp: number; boss: number; hp: number; wins: number; days: string[]; scan?: Scan; first?: Scan; moves: Partial<Record<MoveId, Best>>; mute: boolean; today: [string, number]; seen: MoveId[]; taught?: boolean }
 const KEY = 'arena-1';
 const fresh = (): Save => ({ xp: 0, boss: 0, hp: 0, wins: 0, days: [], moves: {}, mute: false, today: ['', 0], seen: [] });
 export const save: Save = (() => { try { return { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return fresh(); } })();
