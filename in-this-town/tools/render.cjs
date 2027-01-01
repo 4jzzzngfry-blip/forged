@@ -1,0 +1,7 @@
+// node render.cjs <workdir> <w> <h> [ids]  renders every missing shot to <workdir>/seg/<id>.mkv; run several at once, shots are claimed with lock dirs
+const h = require('./harness.cjs'), fs = require('fs'), { spawn } = require('child_process'); const [, , W, w, H, ids] = process.argv;
+(async () => { const tm = JSON.parse(fs.readFileSync(W + '/timing.json')), D = W + '/seg'; fs.mkdirSync(D, { recursive: true }); const { page, close } = await h.open(W, 'main.js'); await page.evaluate(([w, h, t]) => init(w, h, t), [+w, +H, tm]);
+  for (const s of tm.shots) { if (ids && !ids.split(',').includes(s.id)) continue; const o = `${D}/${s.id}`; if (fs.existsSync(o + '.mkv')) continue; try { fs.mkdirSync(o + '.lock'); } catch { continue; } const t0 = Date.now();
+    const f = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '24', '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '12', '-pix_fmt', 'yuv420p', '-threads', '1', o + '.part.mkv'], { stdio: ['pipe', 'inherit', 'inherit'] }), done = new Promise(r => f.on('close', r));
+    for (let i = 0; i < s.frames; i++) { const u = await page.evaluate(n => still(n, .96), s.start + i); if (!f.stdin.write(Buffer.from(u.slice(23), 'base64'))) await new Promise(r => f.stdin.once('drain', r)); }
+    f.stdin.end(); if (await done) throw Error('ffmpeg ' + s.id); fs.renameSync(o + '.part.mkv', o + '.mkv'); fs.rmdirSync(o + '.lock'); console.log(s.id, s.frames, Math.round((Date.now() - t0) / s.frames) + 'ms/f'); } await close(); })();
