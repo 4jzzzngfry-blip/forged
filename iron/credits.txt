@@ -1,0 +1,2 @@
+Модель бойца, кожа, волосы: MakeHuman (makehumancommunity.org), CC0 1.0.
+three.js: MIT. MediaPipe: Apache 2.0. Значки Lucide: ISC.
