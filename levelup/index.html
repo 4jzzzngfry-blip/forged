@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>LEVEL UP 365</title>
+<meta name="description" content="Система полной трансформации отца и сына на 365 дней">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="LEVEL UP">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<script>
+// Тема ставится до первой отрисовки, чтобы экран не мигал
+(function(){var t=localStorage.getItem('levelup-theme')||'auto';if(t==='auto')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t;document.querySelector('[name=theme-color]').content=t==='dark'?'#000000':'#f2f2f7'})();
+</script>
+<style>html{background:#f2f2f7}html[data-theme=dark]{background:#000}body{margin:0}</style>
+</head>
+<body>
+<div id="root"></div>
+<noscript>Для работы LEVEL UP 365 нужен JavaScript.</noscript>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
