@@ -1,0 +1,5 @@
+// Static server plus frame sink. start(port, {onFrame})
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'); const MT = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.woff2': 'font/woff2' };
+export const start = (o = {}) => new Promise(ok => { const s = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (q.method === 'POST') { const b = []; q.on('data', d => b.push(d)); q.on('end', async () => { await o.onFrame?.(Buffer.concat(b), u); r.end('ok'); }); return; }
+  const f = path.join(root, u.startsWith('/nm/') ? 'node_modules/' + u.slice(4) : u.startsWith('/build/') && o.build ? path.relative(root, path.join(o.build, u.slice(7))) : u === '/' ? 'src/index.html' : u); fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', MT[path.extname(f)] || 'application/octet-stream'); r.end(d); }); }); s.listen(0, '127.0.0.1', () => ok({ port: s.address().port, close: () => s.close() })); });

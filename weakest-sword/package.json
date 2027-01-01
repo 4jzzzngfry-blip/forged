@@ -1,0 +1,2 @@
+{ "name": "weakest-sword", "private": true, "type": "module", "version": "1.0.0",
+  "dependencies": { "three": "0.188.0", "@fontsource/cinzel": "^5", "@fontsource/rajdhani": "^5" } }
