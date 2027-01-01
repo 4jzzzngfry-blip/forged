@@ -14,18 +14,19 @@ import { Money } from './screens/Money.tsx';
 import { Calendar } from './screens/Calendar.tsx';
 import { HabitPage, Habits } from './screens/Habits.tsx';
 import { Progress, Together } from './screens/Progress.tsx';
+import { MyPlan } from './screens/MyPlan.tsx';
 import { AddUser, EditSurvey, Settings } from './screens/Settings.tsx';
 import type { UserId } from './core/types.ts';
 
-const SEC = [['morning', 'sunrise', 'orange', 'Утро', 'Программа по шагам'], ['fit', 'dumbbell', 'green', 'Тренировки', 'Программа и история'], ['food', 'utensils', 'red', 'Питание', 'Рецепты и продукты'], ['health', 'heart', 'pink', 'Здоровье', 'Сон, вода, энергия'], ['mind', 'brain', 'purple', 'Мышление', 'Книги, навыки, дневник'], ['money', 'wallet', 'yellow', 'Финансы', 'Накопления и уроки'], ['habits', 'repeat', 'teal', 'Привычки', 'Всё можно изменить'], ['plan', 'map', 'blue', 'План года', '365 шагов и этапы'], ['settings', 'settings', 'indigo', 'Настройки', 'Копии и напоминания']] as const;
-const TABS = [['', 'home', 'Сегодня'], ['calendar', 'calendar', 'Календарь'], ['more', 'grid', 'Разделы'], ['progress', 'chart', 'Прогресс'], ['together', 'users', 'Вместе']] as const;
+const SEC = [['calendar', 'calendar', 'blue', 'Календарь', 'Весь 2027 год'], ['morning', 'sunrise', 'orange', 'Утро', 'Программа по шагам'], ['fit', 'dumbbell', 'green', 'Тренировки', 'Программа и история'], ['food', 'utensils', 'red', 'Питание', 'Рецепты и продукты'], ['health', 'heart', 'pink', 'Здоровье', 'Сон, вода, энергия'], ['mind', 'brain', 'purple', 'Мышление', 'Книги, навыки, дневник'], ['money', 'wallet', 'yellow', 'Финансы', 'Накопления и уроки'], ['habits', 'repeat', 'teal', 'Привычки', 'Всё можно изменить'], ['plan', 'map', 'blue', 'План года', '365 шагов и этапы'], ['settings', 'settings', 'indigo', 'Настройки', 'Копии и напоминания']] as const;
+const TABS = [['', 'home', 'Сегодня'], ['my', 'wand', 'Мой план'], ['more', 'grid', 'Разделы'], ['progress', 'chart', 'Прогресс'], ['together', 'users', 'Вместе']] as const;
 const pick = <T extends string>(x: string | undefined, l: readonly T[]) => l.find(y => y === x);
 const More = () => <Page title="Разделы"><div className="tiles">{SEC.map(([p, i, c, t, s]) => <a key={p} className="tile" href={`#/${p}`}><Ic n={i} color={c} /><div><b>{t}</b><small>{s}</small></div></a>)}</div></Page>;
 function Screen({ r }: { r: string[] }) {
   const [a, b, c] = r;
   switch (a) {
     case '': case undefined: return <Today />;
-    case 'more': return <More />; case 'morning': return <Morning />;
+    case 'more': return <More />; case 'my': return <MyPlan week={b === 'week'} date={b === 'week' ? c : b} />; case 'morning': return <Morning />;
     case 'plan': return <Page title="План года" up="more"><Plan key={b} date={b} /></Page>;
     case 'fit': return b === 'session' && c ? <SessionPage id={c} /> : <Fitness tab={pick(b, ['plan', 'lib', 'ex', 'log'] as const)} />;
     case 'food': return b === 'r' && c ? <RecipePage key={c} id={c} /> : b === 'week' ? <Week /> : b === 'shop' ? <Shop /> : <Food tab={pick(b, ['breakfast', 'lunch', 'dinner', 'snack', 'smoothie', 'easy', 'fav'] as const)} />;
@@ -42,7 +43,7 @@ function Screen({ r }: { r: string[] }) {
 /** Сообщения живут отдельно от экранов, поэтому не пропадают при переходах */
 export const App = () => <><Body /><Toasts /></>;
 function Body() {
-  useDB(); const r = useRoute(), key = r.slice(0, r[0] === 'calendar' ? 1 : r[0] === 'food' || r[0] === 'fit' || r[0] === 'habits' ? 3 : 2).join('/'), [d, setD] = useState(today());
+  useDB(); const r = useRoute(), key = r.slice(0, r[0] === 'calendar' || r[0] === 'my' ? 1 : r[0] === 'food' || r[0] === 'fit' || r[0] === 'habits' ? 3 : 2).join('/'), [d, setD] = useState(today());
   useEffect(() => { scrollTo(0, 0); }, [key]);
   // Полночь: закрываем вчерашний день и открываем новый
   useEffect(() => { const f = () => { const t = today(); if (t !== d && settings().ready) { seal(); auto().catch(() => {}); setD(t); } }; const i = setInterval(f, 15e3); document.addEventListener('visibilitychange', f); return () => { clearInterval(i); document.removeEventListener('visibilitychange', f); }; }, [d]);

@@ -6,6 +6,7 @@ import { addTask, mark, mealsOn, nameOf } from '../core/actions.ts';
 import { del, dayN, day, endDate, get, me, onDate, other, put, setDay, settings, setup, uid, undel, user } from '../core/store.ts';
 import { dayStreak, items, stat, type Item } from '../core/stats.ts';
 import type { Ev, ISO, Owner, UserId } from '../core/types.ts';
+import { PlanCard } from './MyPlan.tsx';
 import { Adder, Bar, Btn, Card, Check, Empty, Field, IB, Ic, Icon, Ring, Row, Seg, Sheet, Stat, go, toast } from '../ui/kit.tsx';
 
 export const Ava = ({ u, sm }: { u: UserId; sm?: boolean }) => <span className={`ava ${sm ? 'sm' : ''}`} style={{ '--c': u === 'son' ? '#1f6fd0' : '#c2500f' } as React.CSSProperties}>{nameOf(u)[0]?.toUpperCase()}</span>;
@@ -30,6 +31,7 @@ export function Today() {
     <div className="cols"><div>
       <section className={`hero ${u}`}><div className="tx">{before ? <><p>Старт программы</p><h2>через {1 - n} {plural(1 - n, 'день', 'дня', 'дней')}</h2><p style={{ marginTop: 6 }}>День 1: {short(settings().start)}. Сегодня можно осмотреться</p></> : after ? <><p>Программа завершена</p><h2>365 дней позади</h2><p style={{ marginTop: 6 }}>Привычки продолжают работать. Новый год можно начать в настройках</p></> : <><p>День трансформации</p><h2 className="num">{n} из 365</h2><p style={{ marginTop: 6 }}>Этап «{phase[0]}». {phase[1]}</p></>}<div style={{ marginTop: 12 }}><div className="bar" style={{ background: '#ffffff3d' }}><i style={{ width: `${Math.min(100, Math.max(0, n / 365 * 100))}%`, background: '#fff' }} /></div></div></div>
         <Ring v={s.pct} size={104} w={11} color="#fff" track="#ffffff38"><b style={{ fontSize: 25 }} className="num">{s.pct}%</b><br /><small>{s.ok} из {s.total}</small></Ring></section>
+      <PlanCard />
       {before && <Btn kind="soft w" onClick={() => go('plan')}>Посмотреть план года</Btn>}
       {h < 12 && !before && l.some(i => i.color === 'orange' && !i.done) && <button className="card tap" onClick={() => go('morning')}><div style={{ display: 'flex', gap: 12, alignItems: 'center' }}><Ic n="sunrise" color="orange" /><div style={{ flex: 1 }}><b>Утренняя программа</b><div className="mut sm">Пройти шаги по очереди</div></div><Icon n="play" /></div></button>}
       {!before && step && <section className="card"><div className="ct"><Ic n="flag" color="pink" /><span>Шаг дня<br /><small className="mut" style={{ fontWeight: 450 }}>{step.area}</small></span><Check on={!!x.done.step} label="Шаг дня выполнен" onClick={() => mark(u, d, { kind: 'step', id: step.id, done: !!x.done.step })} /></div><p className="b" style={{ fontSize: 19, lineHeight: 1.3 }}>{step.title}</p><p className="mut sm" style={{ marginTop: 6 }}>{step.why}</p></section>}

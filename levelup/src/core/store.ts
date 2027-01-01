@@ -105,7 +105,7 @@ export function merge(data: Partial<{ [T in Table]: DB[T][] }>, from: UserId) {
     if (l && t === 'days') { const a = l as Day, b = rec as Day; rec = { ...b, good: b.good ?? a.good, better: b.better ?? a.better, thanks: b.thanks ?? a.thanks, tomorrow: b.tomorrow ?? a.tomorrow, note: b.note ?? a.note } as typeof r; }
     // В общих целях и событиях вклад каждого хранится отдельно и не затирается
     if (l && t === 'goals' && r.user === 'both') { const a = l as DB['goals'], b = r as DB['goals'], by = { ...a.by, [from]: b.by?.[from] ?? 0 }; rec = { ...rec, by } as typeof r; }
-    if (l && t === 'events' && r.user === 'both') { const a = l as DB['events'], b = r as DB['events']; rec = { ...rec, done: { ...a.done, [from]: !!b.done[from] } } as typeof r; }
+    if (l && (t === 'events' || t === 'blocks') && r.user === 'both') { const a = l as DB['events'], b = r as DB['events']; rec = { ...rec, done: { ...a.done, [from]: !!b.done[from] } } as typeof r; }
     if (JSON.stringify(rec) !== JSON.stringify(l)) list.push({ t, rec });
   }
   list.forEach(o => (mem[o.t] as Map<string, unknown>).set(o.rec.id, o.rec)); bump();

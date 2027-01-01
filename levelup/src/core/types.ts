@@ -59,6 +59,17 @@ export interface Pill extends Rec { user: UserId; title: string; time: string; b
 export interface Fav extends Rec { user: UserId; recipe: string }
 export interface Recipe extends Rec { title: string; type: 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'smoothie'; minutes: number; serves: number; items: string[]; steps: string[]; img?: string; easy?: boolean; own?: boolean; en?: string; tip?: string }
 export interface Shop extends Rec { title: string; done: boolean }
+export type Cat = 'study' | 'work' | 'sport' | 'food' | 'hobby' | 'rest' | 'walk' | 'home' | 'meet' | 'health' | 'care' | 'road' | 'other';
+/** Дело в «Моём плане». user: 'both' видно в обоих расписаниях */
+export interface Block extends Rec {
+  user: Owner; date: ISO; start: string; min: number; title: string; note?: string; cat: Cat; key?: string;
+  /** Время названо человеком: само не сдвигается */
+  fixed?: boolean; src: 'ai' | 'rule' | 'user' | 'suggest'; by: UserId; done: Partial<Record<UserId, boolean>>;
+  /** Дорога относится к делу of, повторы связаны общим rep */
+  of?: string; rep?: string; session?: string;
+}
+export type DayType = 'school' | 'work' | 'off' | 'train' | 'recovery' | 'family' | 'free' | 'custom';
+export interface DayPlan extends Rec { user: UserId; date: ISO; text: string; engine: 'ai' | 'rule'; wake: string; bed: string; type: DayType; notes: string[]; left: string[]; variant: number; week?: boolean }
 export interface Settings extends Rec {
   start: ISO; active: UserId; currency: string; theme: 'auto' | 'light' | 'dark'; notify: boolean; lead: number; lastBackup?: number; ready: boolean;
   timer?: { end: number; label: string };
@@ -68,6 +79,6 @@ export interface Snapshot extends Rec { at: number; json: string }
 /** Таблицы базы и их типы */
 export interface DB {
   users: User; habits: Habit; events: Ev; sessions: Session; days: Day; steps: Step; tasks: Task; goals: Goal; entries: Entry; books: Book; skills: Skill; practice: Practice;
-  words: Word; money: Money; savings: Saving; deposits: Deposit; lessons: Lesson; pills: Pill; favs: Fav; recipes: Recipe; shop: Shop; settings: Settings;
+  words: Word; money: Money; savings: Saving; deposits: Deposit; lessons: Lesson; pills: Pill; favs: Fav; recipes: Recipe; shop: Shop; blocks: Block; plans: DayPlan; settings: Settings;
 }
 export type Table = keyof DB;

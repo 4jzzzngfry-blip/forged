@@ -1,11 +1,11 @@
 import type { DB, Table } from '../core/types.ts';
 /** IndexedDB: одна таблица на сущность, индексы по пользователю и дате */
-export const NAME = 'levelup365', VERSION = 1;
+export const NAME = 'levelup365', VERSION = 2;
 const IDX: Partial<Record<Table, string[]>> = {
   habits: ['user'], events: ['date', 'user'], sessions: ['date', 'user'], days: ['date', 'user'], steps: ['date', 'user'], tasks: ['date', 'user'], goals: ['user'], entries: ['date', 'user'],
-  books: ['user'], skills: ['user'], practice: ['date', 'user'], words: ['user', 'due'], money: ['date', 'user'], savings: ['user'], deposits: ['saving', 'date'], lessons: ['user'], pills: ['user'], favs: ['user'],
+  books: ['user'], skills: ['user'], practice: ['date', 'user'], words: ['user', 'due'], money: ['date', 'user'], savings: ['user'], deposits: ['saving', 'date'], lessons: ['user'], pills: ['user'], favs: ['user'], blocks: ['date', 'user'], plans: ['date', 'user'],
 };
-export const TABLES: Table[] = ['users', 'habits', 'events', 'sessions', 'days', 'steps', 'tasks', 'goals', 'entries', 'books', 'skills', 'practice', 'words', 'money', 'savings', 'deposits', 'lessons', 'pills', 'favs', 'recipes', 'shop', 'settings'];
+export const TABLES: Table[] = ['users', 'habits', 'events', 'sessions', 'days', 'steps', 'tasks', 'goals', 'entries', 'books', 'skills', 'practice', 'words', 'money', 'savings', 'deposits', 'lessons', 'pills', 'favs', 'recipes', 'shop', 'blocks', 'plans', 'settings'];
 const wrap = <T,>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const finish = (t: IDBTransaction) => new Promise<void>((ok, no) => { t.oncomplete = () => ok(); t.onerror = t.onabort = () => no(t.error ?? new Error('Запись прервана')); });
 let db: IDBDatabase | undefined;
