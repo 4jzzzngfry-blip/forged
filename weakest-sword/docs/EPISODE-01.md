@@ -728,7 +728,7 @@ CUT TO BLACK. Silence. Small gold letters: NEXT: SEVEN DAYS. Nothing moves.
 - **Dialogue:** none
 - **Visual:** The identification screen stutters on: SWORD LEVEL: 1. SPECIAL ABILITY: NONE. CLASSIFICATION: COMMON.
 - **Action:** Kai’s face is lit by the number. He mouths it.
-- **Camera:** Over his shoulder on the screen, rack to his eyes.
+- **Camera:** Over his shoulder, then a fast push in to the screen; cut to his eyes.
 - **Animation prompt:** Letters type on; the 1 blinks; reflection of 1 in his iris.
 - **Sound effects:** ID screen chime at +0.5 s; beep at +1.7 s; beep at +2.5 s; beep at +3.3 s
 
