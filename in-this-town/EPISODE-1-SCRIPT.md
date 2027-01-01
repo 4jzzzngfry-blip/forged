@@ -194,7 +194,7 @@ Running time 10:00 · 10 scenes · 112 shots · 24 fps
 
 **Duration:** 136.6 s (05:24.5 to 07:41.2)
 
-**Visual description.** A concrete basement under the empty house. One bare bulb. Every wall is covered in tally marks, thousands of them, in rows of five. And one sentence, carved deep, signed with Alex's own name.
+**Visual description.** A concrete basement under the empty house. One bare bulb. Every wall is covered in tally marks, thousands of them, in rows of five. And, hidden until Mara points to it, one sentence carved deep, signed with Alex's own name.
 
 **Character actions.** Two people who thought they were alone. Mara is gentle and exhausted: she has had this conversation before. Alex goes from relief to dread to the realisation that his sister has been six years old for eleven years.
 

@@ -104,7 +104,7 @@ export const SCENES = [
   ['6.9', 4.4, [], [['creak', .2, .8], ['steps', .6, .6], ['drone', 0, .7]], 'From inside the dark hall: his silhouette in the doorway'],
 ]},
 { n: 7, title: 'THE ROOM THAT REMEMBERS', where: 'INT. 414 – BASEMENT', amb: 'basement', music: 'reveal',
-  vis: 'A concrete basement under the empty house. One bare bulb. Every wall is covered in tally marks, thousands of them, in rows of five. And one sentence, carved deep, signed with Alex\'s own name.',
+  vis: 'A concrete basement under the empty house. One bare bulb. Every wall is covered in tally marks, thousands of them, in rows of five. And, hidden until Mara points to it, one sentence carved deep, signed with Alex\'s own name.',
   act: 'Two people who thought they were alone. Mara is gentle and exhausted: she has had this conversation before. Alex goes from relief to dread to the realisation that his sister has been six years old for eleven years.',
   anim: 'Bulb on a pendulum, so shadows breathe across the tallies. Long holds on faces: brows, eyes and lids carry the scene. Flashback frames are desaturated. Tear rolls on "Lily".',
   shots: [
