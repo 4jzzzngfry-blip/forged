@@ -11,7 +11,8 @@ export interface Review { id: string; at: string; kind: string; score: number; n
 export interface CoachDay { feel?: Feel; screen?: number; focus?: number; breaks?: number; skip?: string[]; chal?: boolean }
 export interface FocusRun { start: number; total: number; away: number; breaks: number; left?: number }
 export interface Coach { v: 1; scans: BodyScan[]; work: Work[]; reviews: Review[]; lvl: Partial<Record<ExId, number>>; days: Record<string, CoachDay>; limit: number; ask?: { mode: Mode; min: number; pain?: Zone; item?: string; name?: string }; run?: FocusRun | null; mute?: boolean }
-export const COACH_KEY = 'coach-1';
+/** IRON хранит свою память отдельно */
+export const COACH_KEY: string = (globalThis as any).__coachKey ?? 'coach-1';
 const fresh = (): Coach => ({ v: 1, scans: [], work: [], reviews: [], lvl: {}, days: {}, limit: 180 });
 const okCoach = (c: any): c is Coach => !!c && c.v === 1 && ['scans', 'work', 'reviews'].every(k => Array.isArray(c[k])) && typeof c.days === 'object';
 export function readCoach(): Coach { try { const c = JSON.parse(localStorage.getItem(COACH_KEY) ?? 'null'); return okCoach(c) ? { ...fresh(), ...c } : fresh(); } catch { return fresh(); } }

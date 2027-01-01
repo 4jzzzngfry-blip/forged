@@ -12,7 +12,7 @@ import { TRAITS, coach, readCoach, scanScore, setCoach, weak, type BodyScan, typ
 import type { Viewer } from './viewer.ts';
 
 /** Общие части приложения: экран, камера, цикл кадров */
-interface Kit { app: HTMLElement; stop(): void; run(f: (t: number, dt: number) => void): void; ready(title: string, back: () => void): Promise<boolean>; paint(cv: HTMLCanvasElement, whole?: boolean): { c: CanvasRenderingContext2D; map: any; unit: number }; posed(f: Frame): P[]; wake(on: boolean): void; games(): void }
+interface Kit { app: HTMLElement; stop(): void; run(f: (t: number, dt: number) => void): void; ready(title: string, back: () => void): Promise<boolean>; paint(cv: HTMLCanvasElement, whole?: boolean): { c: CanvasRenderingContext2D; map: any; unit: number }; posed(f: Frame): P[]; wake(on: boolean): void; games(): void; home?(): void }
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, plural = (n: number, [a, b, c]: readonly string[]) => n % 100 > 10 && n % 100 < 20 ? c : n % 10 === 1 ? a : n % 10 > 1 && n % 10 < 5 ? b : c;
 const IDS = Object.keys(EX) as ExId[], one = <A>(a: readonly A[]) => a[Math.floor(Math.random() * a.length)];
 const PRAISE = ['Чисто!', 'Вот так!', 'Красиво', 'Держи темп', 'Сильно!', 'Есть контакт', 'Как в учебнике'], WAIT = ['Я жду', 'Поехали, ещё один', 'Давай, осталось немного'];
@@ -25,7 +25,7 @@ export function studio(k: Kit) {
   let looks: ((v: Viewer, t: number) => void) | null = null; const drawFig = (t: number) => { if (looks) viewer().then(v => { if (v.canvas.isConnected) looks?.(v, t); }).catch(() => {}); };
   const page = (html: string) => { k.stop(); closeCamera(); k.wake(false); looks = null; live++; scrollTo(0, 0); app.innerHTML = `<main class="page solo">${html}</main>`; };
   const head = (small: string, title: string) => `<header class="row between"><div class="grow"><p class="mut sm">${small}</p><h1>${title}</h1></div><button class="ib" id="x" aria-label="Закрыть">${ico('x', 20)}</button></header>`;
-  const home = () => { location.href = '../'; }, stat = (a: string, v: number, b: string) => `<div class="stack" style="gap:6px"><div class="row between"><b>${a}</b><span class="num">${b}</span></div><div class="bar"><i style="width:${clamp(v, 0, 100)}%"></i></div></div>`;
+  const home = () => { if (k.home) k.home(); else location.href = '../'; }, stat = (a: string, v: number, b: string) => `<div class="stack" style="gap:6px"><div class="row between"><b>${a}</b><span class="num">${b}</span></div><div class="bar"><i style="width:${clamp(v, 0, 100)}%"></i></div></div>`;
   const spin = (t: number) => Math.sin(t / 1700) * .75;
 
   function menu() {
@@ -156,5 +156,5 @@ export function studio(k: Kit) {
   const go: Record<string, () => void> = { '#train': train, '#scan': () => intro(), '#review': review, '#body': () => { const s = coach().scans.at(-1); if (s) result(s, false); else intro(); }, '#games': k.games };
   /** Перед камерой нужно нажатие: иначе iPhone не даст голос */
   function intro() { page(`${head('Две минуты, семь заданий', 'Скан тела')}<section class="card hero foe"><div class="view" id="fig"></div><div class="info"><button class="btn white" id="go">Начать скан</button></div></section><section class="card stack"><p>Поставь телефон вертикально на уровне груди и отойди на 2–3 метра, чтобы было видно ноги.</p><p class="mut sm">Проверю осанку, плечи, присед, баланс и выносливость. Внешность и вес не оцениваю. Видео не записывается и не уходит с телефона.</p></section>`); on('#x', home); on('#go', () => { unlock(); scan(); }); figure('#fig', (v, t) => v.show(poseOf(t % 9000 < 4500 ? 'arms' : 'squat', t / 1000), spin(t) * .5)); k.run(drawFig); }
-  return { menu, open: (h: string) => (go[h] ?? menu)() };
+  return { menu, figure, drawFig, open: (h: string) => (go[h] ?? menu)() };
 }

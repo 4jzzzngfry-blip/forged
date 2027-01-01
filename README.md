@@ -68,6 +68,9 @@ tests          проверки
 android, ios   мобильные проекты
 ```
 
+## IRON
+Отдельное приложение в `iron/`: квиз, план дня, задания своими словами, скан тела и тренировка с камерой, ранги. Логика в `iron/src/core.ts`, экраны в `iron/src/main.ts`, память в localStorage `iron-1` и `iron-coach`. Адрес после публикации: `/iron/`. Проверка: `node tests/iron.mjs`.
+
 ## Тренер
 Главный экран. Логика советов: `src/core/advise.ts`, память тренера: `src/core/coach.ts` (localStorage `coach-1`, входит в резервную копию). Скан, тренировка и разбор техники идут перед камерой: `arena/src/studio.ts`, `fullscan.ts`, `train.ts`. Экранное время вводится вручную: веб-приложению iPhone его не отдаёт. Проверка: `node tests/coach.mjs`.
 
