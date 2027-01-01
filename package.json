@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && vite build -c arena/vite.config.ts && vite build -c iron/vite.config.ts",
+    "build": "tsc --noEmit && vite build && vite build -c arena/vite.config.ts && vite build -c iron/vite.config.ts && vite build -c quote/vite.config.ts",
     "preview": "vite preview --host",
-    "test": "node --experimental-strip-types --no-warnings tests/plan.test.ts && node --experimental-strip-types --no-warnings tests/arena.test.ts && node --experimental-strip-types --no-warnings tests/sports.test.ts && node --experimental-strip-types --no-warnings tests/coach.test.ts && node --experimental-strip-types --no-warnings tests/iron.test.ts",
-    "test:e2e": "node tests/e2e.mjs && node tests/start.mjs && node tests/daily.mjs && node tests/quiz.mjs && node tests/arena.mjs && node tests/coach.mjs && node tests/iron.mjs",
+    "test": "node --experimental-strip-types --no-warnings tests/plan.test.ts && node --experimental-strip-types --no-warnings tests/arena.test.ts && node --experimental-strip-types --no-warnings tests/sports.test.ts && node --experimental-strip-types --no-warnings tests/coach.test.ts && node --experimental-strip-types --no-warnings tests/iron.test.ts && node --experimental-strip-types --no-warnings tests/quote.test.ts",
+    "test:e2e": "node tests/e2e.mjs && node tests/start.mjs && node tests/daily.mjs && node tests/quiz.mjs && node tests/arena.mjs && node tests/coach.mjs && node tests/iron.mjs && node tests/quote.mjs",
     "icons": "node tools/icons.mjs",
     "android:sync": "npm run build && npx cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleRelease"
